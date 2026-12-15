@@ -461,6 +461,15 @@
         return CHAR_BANK.find(c => c.id === id);
       }
 
+      function getReviewIntervalDays(stage, reReadCount) {
+        const base = SRS_STAGES[stage] ? SRS_STAGES[stage].days : 1;
+        if ((reReadCount || 0) > 0) {
+          // Higher review frequency (~60% interval, min 1 day): 1->1->2->4->9->18
+          return Math.max(1, Math.round(base * 0.6));
+        }
+        return base;
+      }
+
       function getDueChars() {
         const today = getCurrentDay();
         return CHAR_BANK.filter(c => {
@@ -469,14 +478,18 @@
         }).sort((a, b) => {
           const pa = state.progress[a.id];
           const pb = state.progress[b.id];
-          return (pa.nextReviewDay - pb.nextReviewDay) || (pa.stage - pb.stage);
+          return (
+            (pa.nextReviewDay - pb.nextReviewDay) ||
+            ((pb.reReadCount || 0) - (pa.reReadCount || 0)) ||
+            (pa.stage - pb.stage)
+          );
         });
       }
 
       function getTrickyChars() {
         return CHAR_BANK.filter(c => {
           const p = state.progress[c.id];
-          return p && p.wrong > 0 && (p.stage <= 2 || p.wrong >= p.correct);
+          return p && (p.wrong > 0 || (p.reReadCount || 0) > 0) && (p.stage <= 2 || p.wrong >= p.correct || (p.reReadCount || 0) > 0);
         });
       }
 
@@ -489,25 +502,44 @@
         return { theme, chars };
       }
 
-      function recordLearningSuccess(charId, hadMistakeOrHint) {
+      function recordLearningSuccess(charId, hadMistakeOrHint, opts = {}) {
         const today = getCurrentDay();
         const existing = state.progress[charId];
+        const addedReReads = opts.reReadCount || 0;
+        const isInstantReview = Boolean(opts.isInstantReview);
+
         if (!existing) {
+          const boost = addedReReads;
           state.progress[charId] = {
             stage: 1,
-            nextReviewDay: today + SRS_STAGES[1].days,
+            nextReviewDay: today + getReviewIntervalDays(1, boost),
             correct: hadMistakeOrHint ? 0 : 1,
             wrong: hadMistakeOrHint ? 1 : 0,
+            reReadCount: boost,
             lastSeenDay: today
           };
+        } else if (isInstantReview) {
+          // Same-day instant reinforcement: keep stage 1 (still review tomorrow) & preserve re-read boost
+          existing.reReadCount = Math.max(existing.reReadCount || 0, addedReReads);
+          if (hadMistakeOrHint) {
+            existing.wrong = (existing.wrong || 0) + 1;
+          } else {
+            existing.correct = (existing.correct || 0) + 1;
+          }
+          existing.nextReviewDay = today + getReviewIntervalDays(existing.stage, existing.reReadCount);
+          existing.lastSeenDay = today;
         } else {
+          const prevBoost = (existing.reReadCount || 0) + addedReReads;
           if (hadMistakeOrHint) {
             existing.stage = Math.max(1, existing.stage - 1);
-            existing.nextReviewDay = today + SRS_STAGES[existing.stage].days;
+            existing.reReadCount = prevBoost;
+            existing.nextReviewDay = today + getReviewIntervalDays(existing.stage, existing.reReadCount);
             existing.wrong = (existing.wrong || 0) + 1;
           } else {
             existing.stage = Math.min(6, existing.stage + 1);
-            existing.nextReviewDay = today + SRS_STAGES[existing.stage].days;
+            // Gently decay reReadCount only after clean reviews so boosted words stay frequent longer
+            existing.reReadCount = prevBoost > 0 ? Math.max(0, prevBoost - 1) : 0;
+            existing.nextReviewDay = today + getReviewIntervalDays(existing.stage, existing.reReadCount);
             existing.correct = (existing.correct || 0) + 1;
           }
           existing.lastSeenDay = today;
@@ -551,6 +583,9 @@
           quizTotal: next.chars.length,
           quizCompleted: 0,
           mistakeMap: {},
+          reReadMap: {},
+          instantReviewDone: false,
+          inInstantReview: false,
           hintShown: false,
           locked: false,
           quizStyle: "audio"
@@ -562,23 +597,42 @@
         }
       }
 
+      function buildWeightedReviewQueue(batch) {
+        const base = shuffle(batch);
+        // Boosted (re-read) characters appear twice in the review queue, spaced apart
+        const extras = shuffle(batch.filter(c => (state.progress[c.id]?.reReadCount || 0) > 0));
+        if (extras.length === 0) return base;
+        const queue = [...base];
+        extras.forEach(c => {
+          // Ensure extra appearance isn't right next to the first appearance
+          const firstIdx = queue.findIndex(item => item.id === c.id);
+          const targetIdx = firstIdx < queue.length / 2 ? queue.length : Math.min(queue.length, firstIdx + 3);
+          queue.splice(targetIdx, 0, c);
+        });
+        return queue;
+      }
+
       function startReviewSession(mode) {
         const list = mode === "tricky" ? getTrickyChars() : getDueChars();
         if (list.length === 0) return;
         const batch = list.slice(0, 10);
+        const queue = mode === "review" ? buildWeightedReviewQueue(batch) : shuffle(batch);
         session = {
           mode,
-          title: mode === "tricky" ? "易错字强化营" : "今日记忆曲线复习",
+          title: mode === "tricky" ? "易错/多读字强化营" : "今日记忆曲线复习",
           icon: mode === "tricky" ? "🎯" : "🔁",
           allChars: batch,
           activeChars: batch,
           phase: "quiz",
           learnIndex: 0,
           halfIndex: 0,
-          quizQueue: shuffle(batch),
-          quizTotal: batch.length,
+          quizQueue: queue,
+          quizTotal: queue.length,
           quizCompleted: 0,
           mistakeMap: {},
+          reReadMap: {},
+          instantReviewDone: true,
+          inInstantReview: false,
           hintShown: false,
           locked: false,
           quizStyle: "audio"
@@ -608,6 +662,26 @@
             }
             return;
           }
+
+          // Immediately review characters that were re-read today right after finishing the 10-char batch
+          if (session.mode === "daily" && !session.instantReviewDone) {
+            const reReadChars = session.allChars.filter(c => (session.reReadMap[c.id] || 0) > 0);
+            session.instantReviewDone = true;
+            if (reReadChars.length > 0) {
+              session.inInstantReview = true;
+              session.title = "趁热打铁 · 今日多读字马上复习";
+              session.icon = "🔊";
+              session.quizQueue = shuffle(reReadChars);
+              session.quizTotal = reReadChars.length;
+              session.quizCompleted = 0;
+              session.mistakeMap = {};
+              playChime("celebrate");
+              prepareNextQuestion();
+              render();
+              return;
+            }
+          }
+
           session.phase = "done";
           if (session.mode === "daily") {
             state.todayBatchesCompleted = (state.todayBatchesCompleted || 0) + 1;
@@ -621,7 +695,7 @@
         session.currentTarget = session.quizQueue[0];
         session.hintShown = false;
         session.locked = false;
-        session.quizStyle = (session.mode !== "daily" && Math.random() > 0.45) ? "word" : "audio";
+        session.quizStyle = ((session.mode !== "daily" || session.inInstantReview) && Math.random() > 0.45) ? "word" : "audio";
         const pool = session.allChars.length >= 4 ? session.allChars : CHAR_BANK;
         session.options = buildOptions(session.currentTarget, pool);
 
@@ -658,9 +732,14 @@
           session.quizQueue.shift();
 
           const stillInQueue = session.quizQueue.some(c => c.id === target.id);
-          if (!stillInQueue) {
+          if (session.mode === "review" || !stillInQueue) {
             session.quizCompleted++;
-            recordLearningSuccess(target.id, hadIssue);
+          }
+          if (!stillInQueue) {
+            recordLearningSuccess(target.id, hadIssue, {
+              reReadCount: session.reReadMap[target.id] || 0,
+              isInstantReview: session.inInstantReview
+            });
           }
 
           setTimeout(() => {
@@ -805,6 +884,7 @@
         const c = session.activeChars[session.learnIndex];
         const halfLabel = session.halfIndex === 0 ? "上半场 (1-5字)" : "下半场 (6-10字)";
         const isLast = session.learnIndex === session.activeChars.length - 1;
+        const reReadTimes = session.reReadMap[c.id] || 0;
 
         return `
           <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm lit-pop">
@@ -837,6 +917,9 @@
                 <span>${c.word}</span>
               </div>
               <p class="text-sm text-zinc-500 pt-0.5">💡 ${c.hint}</p>
+              <div id="lit-reread-badge" class="${reReadTimes > 0 ? "" : "hidden"} inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                <span>🔊 已多读 ${reReadTimes} 遍 · 今日通关后马上复习</span>
+              </div>
             </div>
 
             <div class="flex gap-3">
@@ -860,11 +943,21 @@
           <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm lit-pop">
             <div class="flex items-center justify-between gap-2">
               <button id="lit-btn-exit" type="button" class="text-xs text-zinc-400 hover:text-zinc-900 cursor-pointer">← 退出</button>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${
+                session.inInstantReview
+                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                  : "bg-zinc-100 text-zinc-700"
+              }">
                 ${session.icon} ${session.title}
               </span>
               <span class="text-xs font-bold tabular-nums text-emerald-600">${session.quizCompleted} / ${session.quizTotal}</span>
             </div>
+
+            ${session.inInstantReview ? `
+              <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900 text-center">
+                ✨ 趁热打铁！刚才多读了这 ${session.quizTotal} 个字，通关后马上再巩固一遍，后续复习也会更常出现哦～
+              </div>
+            ` : ""}
 
             <div class="w-full h-2.5 rounded-full bg-zinc-100 overflow-hidden">
               <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
@@ -921,6 +1014,7 @@
         const dueCount = getDueChars().length;
         const isDaily = session.mode === "daily";
         const todayBatches = state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
+        const reReadIds = Object.keys(session.reReadMap || {}).filter(id => session.reReadMap[id] > 0);
 
         return `
           <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm lit-pop">
@@ -932,16 +1026,22 @@
                   ? `今天已经完成 ${todayBatches} 组（共 ${todayBatches * 10} 个新字），明天记得来浇水复习哦 🌱`
                   : "这些汉字宝宝在你的大脑里扎根更深啦！"}
               </p>
+              ${isDaily && reReadIds.length > 0 ? `
+                <p class="text-xs font-medium text-amber-700 pt-1">
+                  🔊 已趁热打铁复习了 ${reReadIds.length} 个多读字，后续复习也会提高它们的出现频次！
+                </p>
+              ` : ""}
             </div>
 
             <div class="grid grid-cols-5 gap-2 max-w-md mx-auto pt-1">
               ${session.allChars.map(c => {
                 const p = state.progress[c.id];
                 const st = SRS_STAGES[p ? p.stage : 1];
+                const boosted = (session.reReadMap && session.reReadMap[c.id] > 0) || (p && (p.reReadCount || 0) > 0);
                 return `
-                  <div class="p-2 rounded-xl bg-zinc-50 border border-zinc-200/80 flex flex-col items-center">
+                  <div class="p-2 rounded-xl ${boosted ? "bg-amber-50 border-amber-200" : "bg-zinc-50 border-zinc-200/80"} border flex flex-col items-center">
                     <span class="lit-hanzi-font text-2xl font-bold text-zinc-900">${c.char}</span>
-                    <span class="text-xs mt-0.5" title="${st.name}">${st.icon}</span>
+                    <span class="text-xs mt-0.5" title="${st.name}${boosted ? " · 高频重点复习" : ""}">${st.icon}${boosted ? "🔊" : ""}</span>
                   </div>
                 `;
               }).join("")}
@@ -992,7 +1092,7 @@
                     <span>今日记忆曲线复习</span>
                   </h2>
                   <p class="text-xs sm:text-sm text-zinc-500 mt-1">
-                    按 <strong class="text-zinc-700">1天 → 2天 → 4天 → 7天 → 15天 → 30天</strong> 自动挑选快遗忘的字
+                    按 <strong class="text-zinc-700">1天 → 2天 → 4天 → 7天 → 15天 → 30天</strong> 自动挑选；带 🔊 的多读字间隔更密且同轮加倍复现
                   </p>
                 </div>
                 <div class="px-4 py-2 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center">
@@ -1006,10 +1106,11 @@
                   ${due.slice(0, 12).map(c => {
                     const p = state.progress[c.id];
                     const st = SRS_STAGES[p.stage];
+                    const boosted = (p.reReadCount || 0) > 0;
                     return `
-                      <span class="px-2.5 py-1 rounded-xl bg-zinc-50 border border-zinc-200/80 text-sm font-semibold inline-flex items-center gap-1">
+                      <span class="px-2.5 py-1 rounded-xl ${boosted ? "bg-amber-50 border-amber-200" : "bg-zinc-50 border-zinc-200/80"} border text-sm font-semibold inline-flex items-center gap-1" title="${boosted ? "多读重点字 · 更高复习频次" : st.name}">
                         <span class="lit-hanzi-font text-base text-zinc-900">${c.char}</span>
-                        <span class="text-xs">${st.icon}</span>
+                        <span class="text-xs">${st.icon}${boosted ? "🔊" : ""}</span>
                       </span>
                     `;
                   }).join("")}
@@ -1036,11 +1137,11 @@
             ${tricky.length > 0 ? `
               <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div>
-                  <h3 class="text-sm font-bold text-zinc-900">🎯 易错字小加油站 (${tricky.length}字)</h3>
-                  <p class="text-xs text-zinc-500 mt-0.5">之前用过提示或点错过的字，可以随时单独练一练</p>
+                  <h3 class="text-sm font-bold text-zinc-900">🎯 易错与多读字加油站 (${tricky.length}字)</h3>
+                  <p class="text-xs text-zinc-500 mt-0.5">点错过、用过提示或「多读一遍」的重点字，可以随时单独练一练</p>
                 </div>
                 <button id="lit-btn-start-tricky" type="button" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer">
-                  去练易错字 →
+                  去强化练习 →
                 </button>
               </div>
             ` : ""}
@@ -1068,11 +1169,13 @@
                 <h3 class="text-sm font-bold text-zinc-900">🗓️ 未来3天即将复习</h3>
                 <div class="flex flex-wrap gap-2">
                   ${upcoming.slice(0, 15).map(c => {
-                    const daysLeft = state.progress[c.id].nextReviewDay - today;
+                    const p = state.progress[c.id];
+                    const daysLeft = p.nextReviewDay - today;
+                    const boosted = (p.reReadCount || 0) > 0;
                     return `
-                      <div class="px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200/70 text-xs flex items-center gap-1.5">
+                      <div class="px-2.5 py-1.5 rounded-xl ${boosted ? "bg-amber-50 border-amber-200" : "bg-zinc-50 border-zinc-200/70"} border text-xs flex items-center gap-1.5">
                         <span class="lit-hanzi-font text-base font-bold text-zinc-900">${c.char}</span>
-                        <span class="text-zinc-400">${daysLeft}天后</span>
+                        <span class="text-zinc-400">${daysLeft}天后${boosted ? " 🔊" : ""}</span>
                       </div>
                     `;
                   }).join("")}
@@ -1131,6 +1234,7 @@
                         const p = state.progress[c.id];
                         const st = SRS_STAGES[p ? p.stage : 0];
                         const isDue = p && p.nextReviewDay <= today;
+                        const boosted = p && (p.reReadCount || 0) > 0;
                         return `
                           <button type="button" data-lit-speak-char="${c.id}" class="lit-garden-char rounded-xl p-2 border text-center cursor-pointer transition flex flex-col items-center justify-center ${
                             p
@@ -1138,9 +1242,9 @@
                                   ? "bg-amber-50 border-amber-300"
                                   : "bg-zinc-50 border-zinc-200/80 hover:border-zinc-900")
                               : "bg-zinc-50/40 border-zinc-100 opacity-50 hover:opacity-80"
-                          }" title="${c.word} (${c.pinyin}) · ${st.name}">
+                          }" title="${c.word} (${c.pinyin}) · ${st.name}${boosted ? " · 多读高频复习" : ""}">
                             <span class="lit-hanzi-font text-xl font-bold text-zinc-900 leading-none">${c.char}</span>
-                            <span class="text-xs mt-1">${st.icon}</span>
+                            <span class="text-xs mt-1">${st.icon}${boosted ? "🔊" : ""}</span>
                           </button>
                         `;
                       }).join("")}
@@ -1161,10 +1265,18 @@
           if (session.phase === "learn") {
             main.innerHTML = renderLearnPhase();
             const c = session.activeChars[session.learnIndex];
-            const speakFn = () => speakText(`${c.char}，${c.word}的${c.char}`);
+            const reReadFn = () => {
+              speakText(`${c.char}，${c.word}的${c.char}`);
+              session.reReadMap[c.id] = (session.reReadMap[c.id] || 0) + 1;
+              const badge = document.getElementById("lit-reread-badge");
+              if (badge) {
+                badge.innerHTML = `<span>🔊 已多读 ${session.reReadMap[c.id]} 遍 · 今日通关后马上复习</span>`;
+                badge.classList.remove("hidden");
+              }
+            };
             document.getElementById("lit-btn-exit").onclick = () => { session = null; render(); };
-            document.getElementById("lit-flashcard-speak").onclick = speakFn;
-            document.getElementById("lit-btn-speak-again").onclick = speakFn;
+            document.getElementById("lit-flashcard-speak").onclick = reReadFn;
+            document.getElementById("lit-btn-speak-again").onclick = reReadFn;
             document.getElementById("lit-btn-learn-next").onclick = () => {
               if (session.learnIndex < session.activeChars.length - 1) {
                 session.learnIndex++;
