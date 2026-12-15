@@ -77,6 +77,14 @@
             <span id="lit-stat-streak" class="font-bold tabular-nums">1天</span>
           </div>
           <button
+            id="lit-btn-account"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-xs font-semibold text-emerald-800 cursor-pointer transition flex items-center gap-1"
+          >
+            <span>👤</span>
+            <span id="lit-account-label">登录同步</span>
+          </button>
+          <button
             id="lit-btn-settings"
             type="button"
             class="px-2.5 py-1.5 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/80 text-xs font-medium text-zinc-700 cursor-pointer transition"
@@ -127,14 +135,106 @@
     literacy.joetestlife.me · 識字
   </footer>
 
+  <!-- Simple Login / Account Modal -->
+  <div
+    id="lit-auth-modal"
+    class="hidden fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl lit-pop">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h2 class="text-base font-bold text-zinc-900">👤 账号登录与云端同步</h2>
+        <button
+          id="lit-close-auth"
+          type="button"
+          class="text-zinc-400 hover:text-zinc-900 text-lg cursor-pointer px-2"
+        >✕</button>
+      </div>
+
+      <!-- Logged-in View -->
+      <div id="lit-auth-logged-in" class="hidden space-y-3 text-sm">
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 space-y-1">
+          <div class="font-bold text-emerald-900 flex items-center justify-between">
+            <span>已登录：<span id="lit-auth-user-display"></span></span>
+            <span id="lit-auth-cloud-badge" class="text-xs px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700"></span>
+          </div>
+          <div id="lit-auth-sync-note" class="text-xs text-emerald-800/80"></div>
+        </div>
+        <div class="flex gap-2">
+          <button
+            id="lit-btn-sync-now"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-zinc-900 text-white text-xs font-semibold cursor-pointer hover:bg-zinc-800"
+          >
+            🔄 立即同步进度
+          </button>
+          <button
+            id="lit-btn-logout"
+            type="button"
+            class="py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold cursor-pointer"
+          >
+            退出登录
+          </button>
+        </div>
+      </div>
+
+      <!-- Guest Login / Register Form -->
+      <div id="lit-auth-form" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100">
+          <button id="lit-auth-tab-login" type="button" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition bg-white text-zinc-900 shadow-sm">
+            登录已有账号
+          </button>
+          <button id="lit-auth-tab-register" type="button" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition text-zinc-500">
+            新建账号
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-medium text-zinc-600 mb-1">昵称（如：皮皮、joe）</label>
+            <input
+              id="lit-auth-username"
+              type="text"
+              autocomplete="username"
+              placeholder="输入昵称"
+              class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-600 mb-1">简单密码 / PIN（至少4位）</label>
+            <input
+              id="lit-auth-pin"
+              type="password"
+              autocomplete="current-password"
+              placeholder="如：1234"
+              class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900"
+            />
+          </div>
+        </div>
+
+        <div id="lit-auth-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
+        <button
+          id="lit-auth-submit"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold cursor-pointer transition"
+        >
+          登录
+        </button>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          无需邮箱，同一昵称+密码即可在手机、iPad 和电脑间自动同步识字进度与记忆曲线。
+        </p>
+      </div>
+    </div>
+  </div>
+
   <!-- Parent Settings Modal -->
   <div
     id="lit-settings-modal"
     class="hidden fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-sm flex items-center justify-center p-4"
   >
-    <div class="bg-white border border-zinc-200 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl lit-pop">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-xl lit-pop">
       <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
-        <h2 class="text-base font-bold text-zinc-900">⚙️ 家长设置与记忆曲线测试</h2>
+        <h2 class="text-base font-bold text-zinc-900">⚙️ 家长设置与进度管理</h2>
         <button
           id="lit-close-settings"
           type="button"
@@ -169,6 +269,56 @@
             <option value="0.85">适中 (0.85x)</option>
             <option value="1.0">正常 (1.0x)</option>
           </select>
+        </div>
+
+        <!-- One-click Batch Recovery -->
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+          <div>
+            <div class="font-medium text-emerald-950">📥 快速补录已学批次</div>
+            <div class="text-xs text-emerald-800/80">换域名/换设备后，一键把已学过的组标记为今日完成（明天自动进入复习）</div>
+          </div>
+          <div class="flex gap-2">
+            <select id="lit-recover-batches" class="px-2.5 py-2 rounded-lg bg-white border border-emerald-200 text-xs font-medium text-zinc-800">
+              <option value="1">第 1 组 (10字)</option>
+              <option value="2">第 1–2 组 (20字)</option>
+              <option value="3">第 1–3 组 (30字)</option>
+              <option value="4">第 1–4 组 (40字)</option>
+              <option value="5">第 1–5 组 (50字)</option>
+              <option value="6" selected>第 1–6 组 (60字)</option>
+              <option value="7">第 1–7 组 (70字)</option>
+              <option value="8">第 1–8 组 (80字)</option>
+              <option value="9">第 1–9 组 (90字)</option>
+              <option value="10">全部 10 组 (100字)</option>
+            </select>
+            <button
+              id="lit-btn-recover-batches"
+              type="button"
+              class="flex-1 py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+            >
+              一键补录为今日已学
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup Code Export / Import -->
+        <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
+          <div class="font-medium text-zinc-900">📋 进度备份码（跨设备手动导入/导出）</div>
+          <div class="flex gap-2">
+            <button
+              id="lit-btn-export-code"
+              type="button"
+              class="flex-1 py-1.5 px-3 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
+            >
+              📤 复制备份码
+            </button>
+            <button
+              id="lit-btn-import-code"
+              type="button"
+              class="flex-1 py-1.5 px-3 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
+            >
+              📥 导入备份码
+            </button>
+          </div>
         </div>
 
         <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
@@ -354,6 +504,8 @@
       ];
 
       const STORAGE_KEY = "xiaoya_hanzi_game_v1";
+      const AUTH_KEY = "xiaoya_hanzi_auth_v1";
+      const LOCAL_ACCOUNTS_KEY = "xiaoya_hanzi_local_accounts_v1";
 
       function getRealTodayIndex() {
         const now = new Date();
@@ -366,11 +518,7 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
+      function createDefaultState() {
         return {
           stars: 0,
           streak: 1,
@@ -387,17 +535,84 @@
         };
       }
 
+      function loadAuth() {
+        try {
+          const raw = localStorage.getItem(AUTH_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      let auth = loadAuth(); // { username, token, cloud: boolean, lastSyncedAt: number }
+
+      function getActiveStorageKey() {
+        if (auth && auth.username) {
+          return `${STORAGE_KEY}:${auth.username.trim().toLowerCase()}`;
+        }
+        return STORAGE_KEY;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(getActiveStorageKey());
+          if (raw) return JSON.parse(raw);
+          // Fallback to guest progress if newly logged in locally
+          const guestRaw = localStorage.getItem(STORAGE_KEY);
+          if (guestRaw && !auth) return JSON.parse(guestRaw);
+        } catch (e) {}
+        return createDefaultState();
+      }
+
       let state = loadState();
       let currentTab = "daily";
       let session = null;
       let gardenFilter = "all";
       let audioCtx = null;
+      let syncTimer = null;
 
       function getCurrentDay() {
         return getRealTodayIndex() + (state.simDayOffset || 0);
       }
 
-      function saveState() {
+      async function pushStateToCloud() {
+        if (!auth || !auth.token || !auth.cloud) return;
+        try {
+          const res = await fetch(`/api/progress?u=${encodeURIComponent(auth.username)}`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "authorization": `Bearer ${auth.token}`
+            },
+            body: JSON.stringify({ state })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.cloud) {
+            auth.lastSyncedAt = data.updatedAt || Date.now();
+            localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+            updateAccountUI();
+          }
+        } catch (e) {}
+      }
+
+      async function pullStateFromCloud() {
+        if (!auth || !auth.token || !auth.cloud) return false;
+        try {
+          const res = await fetch(`/api/progress?u=${encodeURIComponent(auth.username)}`, {
+            headers: { "authorization": `Bearer ${auth.token}` }
+          });
+          const data = await res.json();
+          if (data && data.ok && data.cloud && data.state) {
+            state = data.state;
+            localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
+            auth.lastSyncedAt = data.updatedAt || Date.now();
+            localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function saveState(skipCloud) {
         const today = getCurrentDay();
         if (state.todayBatchesDay !== today) {
           if (today === state.lastActiveDay + 1) {
@@ -410,9 +625,13 @@
           state.lastActiveDay = today;
         }
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
         } catch (e) {}
         updateHeaderUI();
+        if (!skipCloud && auth && auth.cloud) {
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(pushStateToCloud, 450);
+        }
       }
 
       function playChime(type) {
@@ -1364,6 +1583,175 @@
         };
       });
 
+      function updateAccountUI() {
+        const label = document.getElementById("lit-account-label");
+        if (label) {
+          label.textContent = auth ? `${auth.username}${auth.cloud ? " ☁️" : ""}` : "登录同步";
+        }
+        const loggedBox = document.getElementById("lit-auth-logged-in");
+        const formBox = document.getElementById("lit-auth-form");
+        if (auth && loggedBox && formBox) {
+          loggedBox.classList.remove("hidden");
+          formBox.classList.add("hidden");
+          document.getElementById("lit-auth-user-display").textContent = auth.username;
+          document.getElementById("lit-auth-cloud-badge").textContent = auth.cloud ? "☁️ 云端同步已开启" : "💾 本地账号模式";
+          document.getElementById("lit-auth-sync-note").textContent = auth.cloud
+            ? (auth.lastSyncedAt ? `最近同步：${new Date(auth.lastSyncedAt).toLocaleTimeString()}` : "每次打卡都会自动同步到云端")
+            : "当前尚未绑定 Cloudflare KV，进度保存在本机；绑定 LITERACY_KV 后将自动升级为跨设备云端同步。";
+        } else if (loggedBox && formBox) {
+          loggedBox.classList.add("hidden");
+          formBox.classList.remove("hidden");
+        }
+      }
+
+      // Auth Modal Logic
+      let authMode = "login";
+      const authModal = document.getElementById("lit-auth-modal");
+      const authError = document.getElementById("lit-auth-error");
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        authError.classList.add("hidden");
+        const tabLogin = document.getElementById("lit-auth-tab-login");
+        const tabReg = document.getElementById("lit-auth-tab-register");
+        const submitBtn = document.getElementById("lit-auth-submit");
+        if (mode === "login") {
+          tabLogin.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition bg-white text-zinc-900 shadow-sm";
+          tabReg.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition text-zinc-500";
+          submitBtn.textContent = "登录";
+        } else {
+          tabReg.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition bg-white text-zinc-900 shadow-sm";
+          tabLogin.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition text-zinc-500";
+          submitBtn.textContent = "新建账号并同步当前进度";
+        }
+      }
+
+      document.getElementById("lit-btn-account").onclick = () => {
+        updateAccountUI();
+        authError.classList.add("hidden");
+        authModal.classList.remove("hidden");
+      };
+      document.getElementById("lit-close-auth").onclick = () => authModal.classList.add("hidden");
+      authModal.onclick = (e) => { if (e.target === authModal) authModal.classList.add("hidden"); };
+      document.getElementById("lit-auth-tab-login").onclick = () => setAuthMode("login");
+      document.getElementById("lit-auth-tab-register").onclick = () => setAuthMode("register");
+
+      document.getElementById("lit-auth-submit").onclick = async () => {
+        const username = document.getElementById("lit-auth-username").value.trim();
+        const pin = document.getElementById("lit-auth-pin").value.trim();
+        authError.classList.add("hidden");
+
+        if (!username) {
+          authError.textContent = "请输入昵称";
+          authError.classList.remove("hidden");
+          return;
+        }
+        if (pin.length < 4) {
+          authError.textContent = "密码至少需要 4 位";
+          authError.classList.remove("hidden");
+          return;
+        }
+
+        const submitBtn = document.getElementById("lit-auth-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "处理中...";
+
+        try {
+          const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+          const payload = authMode === "register" ? { username, pin, initialState: state } : { username, pin };
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            authError.textContent = data.error || "操作失败，请重试";
+            authError.classList.remove("hidden");
+            return;
+          }
+
+          if (data.cloud) {
+            auth = {
+              username: data.username,
+              token: data.token,
+              cloud: true,
+              lastSyncedAt: data.updatedAt || Date.now()
+            };
+            localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+            if (data.state) {
+              state = data.state;
+              localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
+            } else {
+              saveState();
+            }
+          } else {
+            // Graceful local multi-account fallback when LITERACY_KV is not bound yet
+            const norm = username.toLowerCase();
+            let accounts = {};
+            try { accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || "{}"); } catch (e) {}
+            if (authMode === "register") {
+              if (accounts[norm]) {
+                authError.textContent = "该本地昵称已存在，请直接登录";
+                authError.classList.remove("hidden");
+                return;
+              }
+              accounts[norm] = { username, pin };
+              localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+            } else {
+              if (!accounts[norm]) {
+                authError.textContent = "该昵称尚未创建，请切换到「新建账号」";
+                authError.classList.remove("hidden");
+                return;
+              }
+              if (accounts[norm].pin !== pin) {
+                authError.textContent = "密码不正确";
+                authError.classList.remove("hidden");
+                return;
+              }
+            }
+            auth = { username: accounts[norm].username, token: "local", cloud: false, lastSyncedAt: Date.now() };
+            localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+            if (authMode === "register") {
+              localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
+            } else {
+              state = loadState();
+            }
+          }
+
+          session = null;
+          updateAccountUI();
+          authModal.classList.add("hidden");
+          render();
+        } catch (err) {
+          authError.textContent = "网络连接失败，请稍后重试";
+          authError.classList.remove("hidden");
+        } finally {
+          submitBtn.disabled = false;
+          setAuthMode(authMode);
+        }
+      };
+
+      document.getElementById("lit-btn-sync-now").onclick = async () => {
+        if (!auth || !auth.cloud) {
+          alert("当前为本地模式，绑定 Cloudflare KV (LITERACY_KV) 后即可一键云端同步。");
+          return;
+        }
+        await pushStateToCloud();
+        alert("已同步到云端！");
+      };
+
+      document.getElementById("lit-btn-logout").onclick = () => {
+        auth = null;
+        localStorage.removeItem(AUTH_KEY);
+        state = loadState();
+        session = null;
+        updateAccountUI();
+        authModal.classList.add("hidden");
+        render();
+      };
+
       const settingsModal = document.getElementById("lit-settings-modal");
       document.getElementById("lit-btn-settings").onclick = () => {
         document.getElementById("lit-opt-quiz-pinyin").checked = Boolean(state.settings.showQuizPinyin);
@@ -1386,6 +1774,66 @@
       document.getElementById("lit-btn-save-settings").onclick = closeSettings;
       settingsModal.onclick = (e) => { if (e.target === settingsModal) closeSettings(); };
 
+      // One-click Batch Recovery
+      document.getElementById("lit-btn-recover-batches").onclick = () => {
+        const upToBatch = Number(document.getElementById("lit-recover-batches").value || 6);
+        const today = getCurrentDay();
+        let added = 0;
+        CHAR_BANK.filter(c => c.batch <= upToBatch).forEach(c => {
+          if (!state.progress[c.id]) {
+            state.progress[c.id] = {
+              stage: 1,
+              nextReviewDay: today + 1,
+              correct: 1,
+              wrong: 0,
+              reReadCount: 0,
+              lastSeenDay: today
+            };
+            added++;
+          }
+        });
+        state.todayBatchesDay = today;
+        state.todayBatchesCompleted = Math.max(state.todayBatchesCompleted || 0, upToBatch);
+        state.stars = (state.stars || 0) + added * 2;
+        saveState();
+        settingsModal.classList.add("hidden");
+        render();
+        alert(`已补录第 1–${upToBatch} 组（新增 ${added} 字），明天将自动进入记忆复习！`);
+      };
+
+      // Backup Code Export / Import
+      document.getElementById("lit-btn-export-code").onclick = async () => {
+        try {
+          const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(code);
+            alert("备份码已复制到剪贴板！可在其他设备的「导入备份码」中粘贴恢复。");
+          } else {
+            prompt("请复制以下备份码：", code);
+          }
+        } catch (e) {
+          alert("导出失败，请重试。");
+        }
+      };
+
+      document.getElementById("lit-btn-import-code").onclick = () => {
+        const code = prompt("请粘贴之前导出的备份码：");
+        if (!code || !code.trim()) return;
+        try {
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+          if (!parsed || typeof parsed !== "object" || !parsed.progress) {
+            throw new Error("invalid");
+          }
+          state = parsed;
+          saveState();
+          settingsModal.classList.add("hidden");
+          render();
+          alert("进度恢复成功！");
+        } catch (e) {
+          alert("备份码格式不正确，请检查是否复制完整。");
+        }
+      };
+
       document.getElementById("lit-btn-sim-next-day").onclick = () => {
         state.simDayOffset = (state.simDayOffset || 0) + 1;
         saveState();
@@ -1398,15 +1846,25 @@
       };
       document.getElementById("lit-btn-reset-all").onclick = () => {
         if (confirm("确定要清空所有识字记录和星星吗？")) {
-          localStorage.removeItem(STORAGE_KEY);
-          state = loadState();
+          localStorage.removeItem(getActiveStorageKey());
+          state = createDefaultState();
+          saveState();
           session = null;
           settingsModal.classList.add("hidden");
           render();
         }
       };
 
+      updateAccountUI();
       render();
+      if (auth && auth.cloud) {
+        pullStateFromCloud().then(updated => {
+          if (updated) {
+            updateAccountUI();
+            render();
+          }
+        });
+      }
     })();
   </script>
 </body>
