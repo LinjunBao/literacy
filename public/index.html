@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Literacy 識字 · 每日10字识字乐园</title>
+  <meta name="description" content="識字 — Daily 10-character Chinese literacy game tailored for a 5.5-year-old." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .lit-hanzi-font {
+      font-family: "STKaiti", "Kaiti SC", "KaiTi", "BiauKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    @keyframes litPopIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes litGentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes litFloatStar {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-48px) scale(1.3); opacity: 0; }
+    }
+    .lit-pop { animation: litPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .lit-shake { animation: litGentleShake 0.36s ease-in-out; }
+    .lit-float-star { animation: litFloatStar 0.72s ease-out forwards; }
+    .lit-choice-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .lit-choice-card:active { transform: scale(0.96); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased bg-[#fcfcfc] text-zinc-900">
+  <main class="grow w-full max-w-[720px] mx-auto px-5 sm:px-6 pt-8 sm:pt-12 pb-10">
+    <!-- Standalone Page Header: Literacy + 識字 -->
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
+            Literacy
+          </h1>
+          <span class="text-sm font-normal text-zinc-400 tracking-widest">
+            識字
+          </span>
+        </div>
+        <p class="mt-1.5 text-sm text-zinc-500">
+          每日 10 字 · 5 岁半专属记忆曲线识字乐园
+        </p>
+      </div>
+    </header>
+
+    <div id="literacy-app" class="space-y-4">
+      <!-- Status & Quick Controls Bar -->
+      <div class="bg-white border border-zinc-200/80 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-xl shrink-0">
+            🌱
+          </div>
+          <div>
+            <div class="text-sm font-bold text-zinc-900 leading-tight">小芽识字</div>
+            <div class="text-xs text-zinc-500">1→2→4→7→15→30天温和复现</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200/80 text-xs font-medium text-zinc-800 flex items-center gap-1" title="累计星星">
+            <span>⭐</span>
+            <span id="lit-stat-stars" class="font-bold tabular-nums">0</span>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200/80 text-xs font-medium text-zinc-800 flex items-center gap-1" title="连续打卡天数">
+            <span>🔥</span>
+            <span id="lit-stat-streak" class="font-bold tabular-nums">1天</span>
+          </div>
+          <button
+            id="lit-btn-settings"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/80 text-xs font-medium text-zinc-700 cursor-pointer transition"
+          >
+            ⚙️ 家长设置
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-2 overflow-x-auto pb-0.5" aria-label="Literacy sections">
+        <button
+          type="button"
+          data-lit-tab="daily"
+          class="lit-tab-btn flex-1 min-w-[96px] px-3.5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition flex items-center justify-center gap-1.5"
+        >
+          <span>🎯</span>
+          <span>今日闯关</span>
+        </button>
+        <button
+          type="button"
+          data-lit-tab="review"
+          class="lit-tab-btn flex-1 min-w-[96px] px-3.5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition flex items-center justify-center gap-1.5"
+        >
+          <span>🔁</span>
+          <span>记忆复习</span>
+          <span
+            id="lit-review-badge"
+            class="hidden px-1.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white tabular-nums"
+          >0</span>
+        </button>
+        <button
+          type="button"
+          data-lit-tab="garden"
+          class="lit-tab-btn flex-1 min-w-[96px] px-3.5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition flex items-center justify-center gap-1.5"
+        >
+          <span>🌳</span>
+          <span>字宝宝花园</span>
+        </button>
+      </nav>
+
+      <!-- Main Dynamic Content -->
+      <section id="lit-main-content" class="min-w-0"></section>
+    </div>
+  </main>
+
+  <footer class="w-full max-w-[720px] mx-auto px-5 sm:px-6 py-6 text-center text-xs text-zinc-400">
+    literacy.joetestlife.me · 識字
+  </footer>
+
+  <!-- Parent Settings Modal -->
+  <div
+    id="lit-settings-modal"
+    class="hidden fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl lit-pop">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h2 class="text-base font-bold text-zinc-900">⚙️ 家长设置与记忆曲线测试</h2>
+        <button
+          id="lit-close-settings"
+          type="button"
+          class="text-zinc-400 hover:text-zinc-900 text-lg cursor-pointer px-2"
+        >✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 cursor-pointer">
+          <div>
+            <div class="font-medium text-zinc-900">测验时显示拼音</div>
+            <div class="text-xs text-zinc-500">建议关闭，让孩子直接认字形而非读拼音</div>
+          </div>
+          <input id="lit-opt-quiz-pinyin" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 cursor-pointer">
+          <div>
+            <div class="font-medium text-zinc-900">自动语音朗读</div>
+            <div class="text-xs text-zinc-500">出题和翻卡时自动播报标准中文发音</div>
+          </div>
+          <input id="lit-opt-auto-speak" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+        </label>
+
+        <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-medium text-zinc-900">朗读语速</div>
+            <div class="text-xs text-zinc-500">5岁半推荐偏慢，字音更清晰</div>
+          </div>
+          <select id="lit-opt-speech-rate" class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800">
+            <option value="0.72">很慢 (0.7x)</option>
+            <option value="0.85">适中 (0.85x)</option>
+            <option value="1.0">正常 (1.0x)</option>
+          </select>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
+          <div>
+            <div class="font-medium text-zinc-900">🕒 模拟时间前进（体验复习曲线）</div>
+            <div class="text-xs text-zinc-500">
+              当前模拟日期：<span id="lit-sim-date-label" class="font-mono font-semibold text-zinc-800"></span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button
+              id="lit-btn-sim-next-day"
+              type="button"
+              class="flex-1 py-2 px-3 rounded-lg bg-zinc-900 text-white text-xs font-semibold cursor-pointer hover:bg-zinc-800"
+            >
+              ⏭️ 模拟明天 (+1天)
+            </button>
+            <button
+              id="lit-btn-sim-plus-3"
+              type="button"
+              class="flex-1 py-2 px-3 rounded-lg bg-white text-zinc-800 border border-zinc-200 text-xs font-semibold cursor-pointer hover:bg-zinc-100"
+            >
+              ⏩ 模拟+3天
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-zinc-100 flex items-center justify-between">
+          <button
+            id="lit-btn-reset-all"
+            type="button"
+            class="text-xs text-rose-600 hover:underline cursor-pointer"
+          >
+            🗑️ 重置全部学习记录
+          </button>
+          <button
+            id="lit-btn-save-settings"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-semibold cursor-pointer hover:bg-zinc-800"
+          >
+            完成
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const BATCH_THEMES = [
+        { id: 1, title: "自然小世界", icon: "🌄", desc: "日月山水，大自然最常见" },
+        { id: 2, title: "小小身体", icon: "🖐️", desc: "认识自己的五官和手脚" },
+        { id: 3, title: "数字乐园", icon: "🔢", desc: "一到十，数数真有趣" },
+        { id: 4, title: "动物好朋友", icon: "🐱", desc: "可爱的小动物们" },
+        { id: 5, title: "花草与水果", icon: "🌻", desc: "植物、粮食和瓜果" },
+        { id: 6, title: "方向与对比", icon: "⬆️", desc: "上下左右，大小多少" },
+        { id: 7, title: "温暖的家", icon: "🏡", desc: "爸爸妈妈和家人们" },
+        { id: 8, title: "天空与四季", icon: "❄️", desc: "春夏秋冬，刮风下雪" },
+        { id: 9, title: "彩色世界", icon: "🎨", desc: "五颜六色的画笔" },
+        { id: 10, title: "快乐动起来", icon: "🏃", desc: "跑跳笑吃，每天的动作" }
+      ];
+
+      const CHAR_BANK = [
+        { id: "c01", batch: 1, char: "日", pinyin: "rì", emoji: "☀️", word: "红日", hint: "圆圆的太阳挂在天上" },
+        { id: "c02", batch: 1, char: "月", pinyin: "yuè", emoji: "🌙", word: "月亮", hint: "弯弯的月亮像小船" },
+        { id: "c03", batch: 1, char: "水", pinyin: "shuǐ", emoji: "💧", word: "喝水", hint: "清清的河水哗啦啦流" },
+        { id: "c04", batch: 1, char: "火", pinyin: "huǒ", emoji: "🔥", word: "大火", hint: "红红的火苗往上跳" },
+        { id: "c05", batch: 1, char: "山", pinyin: "shān", emoji: "⛰️", word: "高山", hint: "三座尖尖的山峰连一起" },
+        { id: "c06", batch: 1, char: "石", pinyin: "shí", emoji: "🪨", word: "石头", hint: "山崖下面滚落一块大石头" },
+        { id: "c07", batch: 1, char: "木", pinyin: "mù", emoji: "🪵", word: "木头", hint: "一棵小树有树干和树枝" },
+        { id: "c08", batch: 1, char: "土", pinyin: "tǔ", emoji: "🟫", word: "泥土", hint: "小草从地上的泥土里长出来" },
+        { id: "c09", batch: 1, char: "风", pinyin: "fēng", emoji: "🌬️", word: "大风", hint: "呼呼吹过的微风" },
+        { id: "c10", batch: 1, char: "雨", pinyin: "yǔ", emoji: "🌧️", word: "下雨", hint: "窗户外面飘着四滴小雨点" },
+
+        { id: "c11", batch: 2, char: "人", pinyin: "rén", emoji: "🧍", word: "大人", hint: "一撇一捺两条腿站稳" },
+        { id: "c12", batch: 2, char: "口", pinyin: "kǒu", emoji: "👄", word: "张口", hint: "方方正正像张开的小嘴巴" },
+        { id: "c13", batch: 2, char: "手", pinyin: "shǒu", emoji: "✋", word: "小手", hint: "伸出小手拍一拍" },
+        { id: "c14", batch: 2, char: "足", pinyin: "zú", emoji: "🦶", word: "足球", hint: "用脚踢足球，足就是脚" },
+        { id: "c15", batch: 2, char: "目", pinyin: "mù", emoji: "👀", word: "目光", hint: "竖起来的大眼睛，中间两横" },
+        { id: "c16", batch: 2, char: "耳", pinyin: "ěr", emoji: "👂", word: "耳朵", hint: "听声音的小耳朵" },
+        { id: "c17", batch: 2, char: "头", pinyin: "tóu", emoji: "🧒", word: "头发", hint: "大字上面顶着两点小辫子" },
+        { id: "c18", batch: 2, char: "心", pinyin: "xīn", emoji: "❤️", word: "开心", hint: "弯弯卧钩装着三颗爱心点" },
+        { id: "c19", batch: 2, char: "牙", pinyin: "yá", emoji: "🦷", word: "刷牙", hint: "早晚要刷白白的牙齿" },
+        { id: "c20", batch: 2, char: "舌", pinyin: "shé", emoji: "👅", word: "舌头", hint: "嘴巴上面伸出小舌头" },
+
+        { id: "c21", batch: 3, char: "一", pinyin: "yī", emoji: "1️⃣", word: "一个", hint: "一根横着的小木棒" },
+        { id: "c22", batch: 3, char: "二", pinyin: "èr", emoji: "2️⃣", word: "二月", hint: "上短下长两根横线" },
+        { id: "c23", batch: 3, char: "三", pinyin: "sān", emoji: "3️⃣", word: "三个", hint: "三根横线排排队" },
+        { id: "c24", batch: 3, char: "四", pinyin: "sì", emoji: "4️⃣", word: "四个", hint: "大口框框里面藏着小儿" },
+        { id: "c25", batch: 3, char: "五", pinyin: "wǔ", emoji: "5️⃣", word: "五个", hint: "一只手有五根手指头" },
+        { id: "c26", batch: 3, char: "六", pinyin: "liù", emoji: "6️⃣", word: "六一", hint: "戴着小帽子的六" },
+        { id: "c27", batch: 3, char: "七", pinyin: "qī", emoji: "7️⃣", word: "七彩", hint: "一星期有七天" },
+        { id: "c28", batch: 3, char: "八", pinyin: "bā", emoji: "8️⃣", word: "八只", hint: "一撇一捺像小胡子" },
+        { id: "c29", batch: 3, char: "九", pinyin: "jiǔ", emoji: "9️⃣", word: "九个", hint: "弯弯钩子像小滑梯" },
+        { id: "c30", batch: 3, char: "十", pinyin: "shí", emoji: "🔟", word: "十分", hint: "一横一竖像十字路口" },
+
+        { id: "c31", batch: 4, char: "鸟", pinyin: "niǎo", emoji: "🐦", word: "小鸟", hint: "中间一点是小鸟的眼睛" },
+        { id: "c32", batch: 4, char: "鱼", pinyin: "yú", emoji: "🐟", word: "小鱼", hint: "尖尖鱼头，下面一横是鱼尾" },
+        { id: "c33", batch: 4, char: "虫", pinyin: "chóng", emoji: "🐛", word: "小虫", hint: "弯弯曲曲爬行的小毛虫" },
+        { id: "c34", batch: 4, char: "马", pinyin: "mǎ", emoji: "🐴", word: "小马", hint: "哒哒哒跑得很快的小马" },
+        { id: "c35", batch: 4, char: "牛", pinyin: "niú", emoji: "🐮", word: "牛奶", hint: "头顶长着尖尖的牛角" },
+        { id: "c36", batch: 4, char: "羊", pinyin: "yáng", emoji: "🐑", word: "小羊", hint: "头顶两只弯弯的小羊角" },
+        { id: "c37", batch: 4, char: "犬", pinyin: "quǎn", emoji: "🐶", word: "警犬", hint: "大字右边加一点就是小狗" },
+        { id: "c38", batch: 4, char: "猫", pinyin: "māo", emoji: "🐱", word: "小猫", hint: "喵喵叫爱吃鱼的小猫咪" },
+        { id: "c39", batch: 4, char: "虎", pinyin: "hǔ", emoji: "🐯", word: "老虎", hint: "森林里威风的大老虎" },
+        { id: "c40", batch: 4, char: "兔", pinyin: "tù", emoji: "🐰", word: "兔子", hint: "右边一点是兔子短短的小尾巴" },
+
+        { id: "c41", batch: 5, char: "花", pinyin: "huā", emoji: "🌸", word: "花朵", hint: "草字头下面开出漂亮的花" },
+        { id: "c42", batch: 5, char: "草", pinyin: "cǎo", emoji: "🌿", word: "小草", hint: "太阳一照，草字头的小草发芽啦" },
+        { id: "c43", batch: 5, char: "树", pinyin: "shù", emoji: "🌳", word: "大树", hint: "木字旁，长得高高的大树" },
+        { id: "c44", batch: 5, char: "叶", pinyin: "yè", emoji: "🍃", word: "树叶", hint: "口字加十，绿绿的小树叶" },
+        { id: "c45", batch: 5, char: "果", pinyin: "guǒ", emoji: "🍎", word: "苹果", hint: "木头上面结了一个大果子" },
+        { id: "c46", batch: 5, char: "瓜", pinyin: "guā", emoji: "🍉", word: "西瓜", hint: "藤蔓下面挂着甜西瓜" },
+        { id: "c47", batch: 5, char: "米", pinyin: "mǐ", emoji: "🍚", word: "米饭", hint: "香喷喷的白米粒" },
+        { id: "c48", batch: 5, char: "豆", pinyin: "dòu", emoji: "🫛", word: "豆子", hint: "圆滚滚的小豆豆" },
+        { id: "c49", batch: 5, char: "竹", pinyin: "zhú", emoji: "🎋", word: "竹子", hint: "两根高高的竹竿长满竹叶" },
+        { id: "c50", batch: 5, char: "苗", pinyin: "miáo", emoji: "🌱", word: "禾苗", hint: "田地里长出嫩绿的小草苗" },
+
+        { id: "c51", batch: 6, char: "上", pinyin: "shàng", emoji: "⬆️", word: "上面", hint: "小短横指着上面" },
+        { id: "c52", batch: 6, char: "下", pinyin: "xià", emoji: "⬇️", word: "下面", hint: "小点点指着下面" },
+        { id: "c53", batch: 6, char: "左", pinyin: "zuǒ", emoji: "⬅️", word: "左手", hint: "下面有个工字，左手帮做工" },
+        { id: "c54", batch: 6, char: "右", pinyin: "yòu", emoji: "➡️", word: "右手", hint: "下面有个口字，右手拿勺吃饭" },
+        { id: "c55", batch: 6, char: "大", pinyin: "dà", emoji: "🐘", word: "大小", hint: "一个人张开双臂说好大呀" },
+        { id: "c56", batch: 6, char: "小", pinyin: "xiǎo", emoji: "🐜", word: "小小", hint: "三颗小小的水珠聚一起" },
+        { id: "c57", batch: 6, char: "多", pinyin: "duō", emoji: "🎈", word: "很多", hint: "两个夕字叠一起，真多呀" },
+        { id: "c58", batch: 6, char: "少", pinyin: "shǎo", emoji: "🫧", word: "多少", hint: "小字下面加一撇，变少啦" },
+        { id: "c59", batch: 6, char: "长", pinyin: "cháng", emoji: "🦒", word: "长颈鹿", hint: "长长的脖子像长颈鹿" },
+        { id: "c60", batch: 6, char: "短", pinyin: "duǎn", emoji: "📏", word: "短发", hint: "和长相反，短短的尺子" },
+
+        { id: "c61", batch: 7, char: "爸", pinyin: "bà", emoji: "👨", word: "爸爸", hint: "父字头，高大温暖的爸爸" },
+        { id: "c62", batch: 7, char: "妈", pinyin: "mā", emoji: "👩", word: "妈妈", hint: "女字旁加马，最爱的妈妈" },
+        { id: "c63", batch: 7, char: "爷", pinyin: "yé", emoji: "👴", word: "爷爷", hint: "父字头，笑眯眯的爷爷" },
+        { id: "c64", batch: 7, char: "奶", pinyin: "nǎi", emoji: "👵", word: "奶奶", hint: "女字旁，慈祥的奶奶" },
+        { id: "c65", batch: 7, char: "哥", pinyin: "gē", emoji: "👦", word: "哥哥", hint: "两个可字叠起来，棒棒的哥哥" },
+        { id: "c66", batch: 7, char: "姐", pinyin: "jiě", emoji: "👧", word: "姐姐", hint: "女字旁加且，温柔的姐姐" },
+        { id: "c67", batch: 7, char: "弟", pinyin: "dì", emoji: "🧒", word: "弟弟", hint: "头顶两根小呆毛的弟弟" },
+        { id: "c68", batch: 7, char: "妹", pinyin: "mèi", emoji: "👧", word: "妹妹", hint: "女字旁加未，可爱的小妹妹" },
+        { id: "c69", batch: 7, char: "家", pinyin: "jiā", emoji: "🏠", word: "回家", hint: "大屋顶下面住着一家人" },
+        { id: "c70", batch: 7, char: "爱", pinyin: "ài", emoji: "💖", word: "爱心", hint: "屋檐下有好朋友，充满爱" },
+
+        { id: "c71", batch: 8, char: "天", pinyin: "tiān", emoji: "🌤️", word: "天空", hint: "大字头顶上一大片蓝天" },
+        { id: "c72", batch: 8, char: "云", pinyin: "yún", emoji: "☁️", word: "白云", hint: "软绵绵飘在天上的云朵" },
+        { id: "c73", batch: 8, char: "电", pinyin: "diàn", emoji: "⚡", word: "闪电", hint: "弯弯长尾巴像一道闪电" },
+        { id: "c74", batch: 8, char: "雪", pinyin: "xuě", emoji: "❄️", word: "雪人", hint: "雨字头，冬天飘落的白雪" },
+        { id: "c75", batch: 8, char: "星", pinyin: "xīng", emoji: "⭐", word: "星星", hint: "上面一个日，亮晶晶的星星" },
+        { id: "c76", batch: 8, char: "春", pinyin: "chūn", emoji: "🌷", word: "春天", hint: "三人看日出，暖暖的春天" },
+        { id: "c77", batch: 8, char: "夏", pinyin: "xià", emoji: "🍦", word: "夏天", hint: "吃冰淇淋的热热闹闹夏天" },
+        { id: "c78", batch: 8, char: "秋", pinyin: "qiū", emoji: "🍁", word: "秋天", hint: "禾苗遇上火，红叶飘落的秋天" },
+        { id: "c79", batch: 8, char: "冬", pinyin: "dōng", emoji: "⛄", word: "冬天", hint: "下面两点冰，堆雪人的冬天" },
+        { id: "c80", batch: 8, char: "晴", pinyin: "qíng", emoji: "🌞", word: "晴天", hint: "日字旁加青，出太阳的大晴天" },
+
+        { id: "c81", batch: 9, char: "红", pinyin: "hóng", emoji: "🔴", word: "红色", hint: "像苹果和草莓一样红红的" },
+        { id: "c82", batch: 9, char: "黄", pinyin: "huáng", emoji: "🟡", word: "黄色", hint: "像香蕉和向日葵一样黄黄的" },
+        { id: "c83", batch: 9, char: "蓝", pinyin: "lán", emoji: "🔵", word: "蓝色", hint: "像大海和天空一样蓝蓝的" },
+        { id: "c84", batch: 9, char: "绿", pinyin: "lǜ", emoji: "🟢", word: "绿色", hint: "像树叶和小草一样绿绿的" },
+        { id: "c85", batch: 9, char: "白", pinyin: "bái", emoji: "⚪", word: "白色", hint: "日字上面加一撇，雪白雪白" },
+        { id: "c86", batch: 9, char: "黑", pinyin: "hēi", emoji: "⚫", word: "黑色", hint: "像夜晚和黑猫一样黑黑的" },
+        { id: "c87", batch: 9, char: "金", pinyin: "jīn", emoji: "🥇", word: "金色", hint: "人字屋顶下藏着闪闪发光的金子" },
+        { id: "c88", batch: 9, char: "明", pinyin: "míng", emoji: "💡", word: "明亮", hint: "太阳和月亮在一起，超级明亮" },
+        { id: "c89", batch: 9, char: "亮", pinyin: "liàng", emoji: "✨", word: "闪亮", hint: "亮晶晶的小灯光" },
+        { id: "c90", batch: 9, char: "彩", pinyin: "cǎi", emoji: "🌈", word: "彩虹", hint: "天边五颜六色的彩虹" },
+
+        { id: "c91", batch: 10, char: "看", pinyin: "kàn", emoji: "👀", word: "看见", hint: "把手搭在眼睛上面向远处看" },
+        { id: "c92", batch: 10, char: "听", pinyin: "tīng", emoji: "🎧", word: "听歌", hint: "竖起耳朵仔细听故事" },
+        { id: "c93", batch: 10, char: "说", pinyin: "shuō", emoji: "🗣️", word: "说话", hint: "言字旁，开心大声说话" },
+        { id: "c94", batch: 10, char: "走", pinyin: "zǒu", emoji: "🚶", word: "走路", hint: "一步一步稳稳地走路" },
+        { id: "c95", batch: 10, char: "跑", pinyin: "pǎo", emoji: "🏃", word: "跑步", hint: "足字旁，迈开双脚飞快跑" },
+        { id: "c96", batch: 10, char: "跳", pinyin: "tiào", emoji: "🦘", word: "跳高", hint: "足字旁，像小兔子一样跳起来" },
+        { id: "c97", batch: 10, char: "笑", pinyin: "xiào", emoji: "😄", word: "微笑", hint: "竹字头下弯弯眼，哈哈大笑" },
+        { id: "c98", batch: 10, char: "哭", pinyin: "kū", emoji: "😢", word: "哭泣", hint: "两个口像大眼睛流下眼泪" },
+        { id: "c99", batch: 10, char: "吃", pinyin: "chī", emoji: "🍽️", word: "吃饭", hint: "口字旁，大口大口吃饭香" },
+        { id: "c100", batch: 10, char: "喝", pinyin: "hē", emoji: "🥤", word: "喝水", hint: "口字旁，咕嘟咕嘟喝水" }
+      ];
+
+      const SRS_STAGES = [
+        { stage: 0, name: "未学习", icon: "🌰", days: 0 },
+        { stage: 1, name: "小芽", icon: "🌱", days: 1 },
+        { stage: 2, name: "幼苗", icon: "🌿", days: 2 },
+        { stage: 3, name: "开花", icon: "🌸", days: 4 },
+        { stage: 4, name: "结果", icon: "🍎", days: 7 },
+        { stage: 5, name: "大树", icon: "🌳", days: 15 },
+        { stage: 6, name: "森林王", icon: "👑", days: 30 }
+      ];
+
+      const STORAGE_KEY = "xiaoya_hanzi_game_v1";
+
+      function getRealTodayIndex() {
+        const now = new Date();
+        const localMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.floor(localMidnight.getTime() / 86400000);
+      }
+
+      function formatDayIndex(dayIndex) {
+        const d = new Date(dayIndex * 86400000 + 43200000);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          stars: 0,
+          streak: 1,
+          lastActiveDay: getRealTodayIndex(),
+          simDayOffset: 0,
+          todayBatchesCompleted: 0,
+          todayBatchesDay: getRealTodayIndex(),
+          settings: {
+            showQuizPinyin: false,
+            autoSpeak: true,
+            speechRate: 0.85
+          },
+          progress: {}
+        };
+      }
+
+      let state = loadState();
+      let currentTab = "daily";
+      let session = null;
+      let gardenFilter = "all";
+      let audioCtx = null;
+
+      function getCurrentDay() {
+        return getRealTodayIndex() + (state.simDayOffset || 0);
+      }
+
+      function saveState() {
+        const today = getCurrentDay();
+        if (state.todayBatchesDay !== today) {
+          if (today === state.lastActiveDay + 1) {
+            state.streak = (state.streak || 1) + 1;
+          } else if (today > state.lastActiveDay + 1) {
+            state.streak = 1;
+          }
+          state.todayBatchesDay = today;
+          state.todayBatchesCompleted = 0;
+          state.lastActiveDay = today;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        updateHeaderUI();
+      }
+
+      function playChime(type) {
+        try {
+          if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = type === "correct"
+            ? [523.25, 659.25, 783.99]
+            : type === "celebrate"
+              ? [523.25, 659.25, 783.99, 1046.5]
+              : [330, 293.66];
+
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type === "wrong" ? "sine" : "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.001, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.08 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.3);
+          });
+        } catch (e) {}
+      }
+
+      function speakText(text) {
+        if (!("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "zh-CN";
+          u.rate = Number(state.settings.speechRate || 0.85);
+          u.pitch = 1.08;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function getCharById(id) {
+        return CHAR_BANK.find(c => c.id === id);
+      }
+
+      function getDueChars() {
+        const today = getCurrentDay();
+        return CHAR_BANK.filter(c => {
+          const p = state.progress[c.id];
+          return p && p.stage >= 1 && p.nextReviewDay <= today;
+        }).sort((a, b) => {
+          const pa = state.progress[a.id];
+          const pb = state.progress[b.id];
+          return (pa.nextReviewDay - pb.nextReviewDay) || (pa.stage - pb.stage);
+        });
+      }
+
+      function getTrickyChars() {
+        return CHAR_BANK.filter(c => {
+          const p = state.progress[c.id];
+          return p && p.wrong > 0 && (p.stage <= 2 || p.wrong >= p.correct);
+        });
+      }
+
+      function getNextUnlearnedBatch() {
+        const unlearned = CHAR_BANK.filter(c => !state.progress[c.id]);
+        if (unlearned.length === 0) return null;
+        const firstBatchId = unlearned[0].batch;
+        const chars = unlearned.slice(0, 10);
+        const theme = BATCH_THEMES.find(b => b.id === firstBatchId) || { id: firstBatchId, title: "自由挑战", icon: "✨", desc: "继续认识新汉字" };
+        return { theme, chars };
+      }
+
+      function recordLearningSuccess(charId, hadMistakeOrHint) {
+        const today = getCurrentDay();
+        const existing = state.progress[charId];
+        if (!existing) {
+          state.progress[charId] = {
+            stage: 1,
+            nextReviewDay: today + SRS_STAGES[1].days,
+            correct: hadMistakeOrHint ? 0 : 1,
+            wrong: hadMistakeOrHint ? 1 : 0,
+            lastSeenDay: today
+          };
+        } else {
+          if (hadMistakeOrHint) {
+            existing.stage = Math.max(1, existing.stage - 1);
+            existing.nextReviewDay = today + SRS_STAGES[existing.stage].days;
+            existing.wrong = (existing.wrong || 0) + 1;
+          } else {
+            existing.stage = Math.min(6, existing.stage + 1);
+            existing.nextReviewDay = today + SRS_STAGES[existing.stage].days;
+            existing.correct = (existing.correct || 0) + 1;
+          }
+          existing.lastSeenDay = today;
+        }
+        state.stars = (state.stars || 0) + (hadMistakeOrHint ? 1 : 2);
+        saveState();
+      }
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function buildOptions(target, pool) {
+        const others = shuffle(pool.filter(c => c.id !== target.id)).slice(0, 3);
+        if (others.length < 3) {
+          const extra = shuffle(CHAR_BANK.filter(c => c.id !== target.id && !others.some(o => o.id === c.id))).slice(0, 3 - others.length);
+          others.push(...extra);
+        }
+        return shuffle([target, ...others]);
+      }
+
+      function startDailyBatch() {
+        const next = getNextUnlearnedBatch();
+        if (!next) return;
+        const firstHalf = next.chars.slice(0, 5);
+        session = {
+          mode: "daily",
+          title: `第 ${next.theme.id} 组 · ${next.theme.title}`,
+          icon: next.theme.icon,
+          allChars: next.chars,
+          halfIndex: 0,
+          activeChars: firstHalf,
+          phase: "learn",
+          learnIndex: 0,
+          quizQueue: [],
+          quizTotal: next.chars.length,
+          quizCompleted: 0,
+          mistakeMap: {},
+          hintShown: false,
+          locked: false,
+          quizStyle: "audio"
+        };
+        render();
+        if (state.settings.autoSpeak) {
+          const c = firstHalf[0];
+          speakText(`${c.char}，${c.word}的${c.char}`);
+        }
+      }
+
+      function startReviewSession(mode) {
+        const list = mode === "tricky" ? getTrickyChars() : getDueChars();
+        if (list.length === 0) return;
+        const batch = list.slice(0, 10);
+        session = {
+          mode,
+          title: mode === "tricky" ? "易错字强化营" : "今日记忆曲线复习",
+          icon: mode === "tricky" ? "🎯" : "🔁",
+          allChars: batch,
+          activeChars: batch,
+          phase: "quiz",
+          learnIndex: 0,
+          halfIndex: 0,
+          quizQueue: shuffle(batch),
+          quizTotal: batch.length,
+          quizCompleted: 0,
+          mistakeMap: {},
+          hintShown: false,
+          locked: false,
+          quizStyle: "audio"
+        };
+        prepareNextQuestion();
+        render();
+      }
+
+      function startQuizForActiveChars() {
+        session.phase = "quiz";
+        session.quizQueue = shuffle(session.activeChars);
+        prepareNextQuestion();
+        render();
+      }
+
+      function prepareNextQuestion() {
+        if (session.quizQueue.length === 0) {
+          if (session.mode === "daily" && session.halfIndex === 0 && session.allChars.length > 5) {
+            session.halfIndex = 1;
+            session.activeChars = session.allChars.slice(5);
+            session.phase = "learn";
+            session.learnIndex = 0;
+            render();
+            if (state.settings.autoSpeak) {
+              const c = session.activeChars[0];
+              speakText(`${c.char}，${c.word}的${c.char}`);
+            }
+            return;
+          }
+          session.phase = "done";
+          if (session.mode === "daily") {
+            state.todayBatchesCompleted = (state.todayBatchesCompleted || 0) + 1;
+            saveState();
+          }
+          playChime("celebrate");
+          render();
+          return;
+        }
+
+        session.currentTarget = session.quizQueue[0];
+        session.hintShown = false;
+        session.locked = false;
+        session.quizStyle = (session.mode !== "daily" && Math.random() > 0.45) ? "word" : "audio";
+        const pool = session.allChars.length >= 4 ? session.allChars : CHAR_BANK;
+        session.options = buildOptions(session.currentTarget, pool);
+
+        if (state.settings.autoSpeak) {
+          const t = session.currentTarget;
+          setTimeout(() => {
+            speakText(`请找出，${t.word}的，${t.char}`);
+          }, 180);
+        }
+      }
+
+      function spawnFloatingStar(anchorEl) {
+        const rect = anchorEl.getBoundingClientRect();
+        const star = document.createElement("div");
+        star.textContent = "⭐";
+        star.className = "fixed pointer-events-none text-3xl z-50 lit-float-star";
+        star.style.left = `${rect.left + rect.width / 2 - 14}px`;
+        star.style.top = `${rect.top + 10}px`;
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 780);
+      }
+
+      function handleQuizChoice(chosenId, btnEl) {
+        if (!session || session.locked) return;
+        const target = session.currentTarget;
+
+        if (chosenId === target.id) {
+          session.locked = true;
+          playChime("correct");
+          btnEl.classList.add("border-emerald-500", "bg-emerald-50", "scale-105");
+          spawnFloatingStar(btnEl);
+
+          const hadIssue = Boolean(session.mistakeMap[target.id] || session.hintShown);
+          session.quizQueue.shift();
+
+          const stillInQueue = session.quizQueue.some(c => c.id === target.id);
+          if (!stillInQueue) {
+            session.quizCompleted++;
+            recordLearningSuccess(target.id, hadIssue);
+          }
+
+          setTimeout(() => {
+            prepareNextQuestion();
+            render();
+          }, 680);
+        } else {
+          playChime("wrong");
+          btnEl.classList.add("lit-shake", "border-amber-400", "opacity-60");
+          setTimeout(() => btnEl.classList.remove("lit-shake"), 380);
+
+          if (!session.mistakeMap[target.id]) {
+            session.mistakeMap[target.id] = true;
+            const insertPos = Math.min(session.quizQueue.length, 3);
+            session.quizQueue.splice(insertPos, 0, target);
+          }
+          session.hintShown = true;
+          const hintBox = document.getElementById("lit-quiz-hint-box");
+          if (hintBox) hintBox.classList.remove("hidden");
+          if (state.settings.autoSpeak) {
+            speakText(`再找找看，${target.word}的，${target.char}`);
+          }
+        }
+      }
+
+      function updateHeaderUI() {
+        document.getElementById("lit-stat-stars").textContent = String(state.stars || 0);
+        document.getElementById("lit-stat-streak").textContent = `${state.streak || 1}天`;
+
+        const dueCount = getDueChars().length;
+        const badge = document.getElementById("lit-review-badge");
+        if (dueCount > 0) {
+          badge.textContent = String(dueCount);
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+
+        const simLabel = document.getElementById("lit-sim-date-label");
+        const dayStr = formatDayIndex(getCurrentDay());
+        simLabel.textContent = state.simDayOffset > 0 ? `${dayStr} (+${state.simDayOffset}天)` : `${dayStr} (今天)`;
+
+        document.querySelectorAll(".lit-tab-btn").forEach(btn => {
+          const active = btn.dataset.litTab === currentTab;
+          btn.className = `lit-tab-btn flex-1 min-w-[96px] px-3.5 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition flex items-center justify-center gap-1.5 ${
+            active
+              ? "bg-zinc-900 text-white border-zinc-900 shadow-sm"
+              : "bg-white text-zinc-700 border-zinc-200/80 hover:bg-zinc-50"
+          }`;
+        });
+      }
+
+      function renderDailyHome() {
+        const learnedCount = Object.keys(state.progress).length;
+        const next = getNextUnlearnedBatch();
+        const dueCount = getDueChars().length;
+        const todayBatches = state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
+
+        if (!next) {
+          return `
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 text-center space-y-4 shadow-sm lit-pop">
+              <div class="text-5xl">🏆</div>
+              <h2 class="text-xl font-bold text-zinc-900">太棒了！全部 100 个启蒙汉字都学完啦！</h2>
+              <p class="text-sm text-zinc-500">去「记忆复习」巩固记忆曲线，或者在「字宝宝花园」看看你的汉字大森林吧。</p>
+              <button id="lit-go-review-complete" type="button" class="px-6 py-3 rounded-xl bg-zinc-900 text-white font-bold cursor-pointer">
+                🔁 去记忆复习
+              </button>
+            </div>
+          `;
+        }
+
+        const isChallengeMore = todayBatches >= 1;
+
+        return `
+          <div class="space-y-4 lit-pop">
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 space-y-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    isChallengeMore
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                      : "bg-zinc-100 text-zinc-700"
+                  }">
+                    ${isChallengeMore ? `✅ 今日目标已达成（已学 ${todayBatches} 组 / ${todayBatches * 10} 字）` : "📅 今日识字任务 · 10个新字"}
+                  </div>
+                  <h2 class="text-xl font-bold text-zinc-900 mt-2 flex items-center gap-2">
+                    <span>${next.theme.icon}</span>
+                    <span>第 ${next.theme.id} 组：${next.theme.title}</span>
+                  </h2>
+                  <p class="text-xs sm:text-sm text-zinc-500 mt-1">${next.theme.desc} · 分2小轮（每轮5字认读+游戏），轻松不累</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-zinc-400">总识字进度</div>
+                  <div class="text-2xl font-bold text-zinc-900 tabular-nums">${learnedCount}<span class="text-sm font-normal text-zinc-400"> / ${CHAR_BANK.length}</span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 pt-1">
+                ${next.chars.map(c => `
+                  <div class="aspect-square rounded-xl bg-zinc-50 border border-zinc-200/70 flex flex-col items-center justify-center p-1">
+                    <span class="lit-hanzi-font text-xl sm:text-2xl font-bold text-zinc-900 leading-none">${c.char}</span>
+                    <span class="text-xs mt-1">${c.emoji}</span>
+                  </div>
+                `).join("")}
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button id="lit-btn-start-daily" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer transition flex items-center justify-center gap-2">
+                  <span>${isChallengeMore ? "🚀 再挑战一组 (+10字)" : "▶️ 开始今日10字闯关"}</span>
+                </button>
+                ${dueCount > 0 ? `
+                  <button id="lit-btn-quick-review" type="button" class="sm:w-auto py-3.5 px-5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold text-sm cursor-pointer transition flex items-center justify-center gap-2">
+                    <span>🔁 先复习旧字 (${dueCount})</span>
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 space-y-2.5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-zinc-900">🧠 5岁半专属记忆曲线设计</h3>
+                <span class="text-xs text-zinc-400">6阶段温和间隔重复</span>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                ${SRS_STAGES.slice(1).map(s => `
+                  <div class="p-2 rounded-xl bg-zinc-50 border border-zinc-200/70">
+                    <div class="text-lg">${s.icon}</div>
+                    <div class="text-xs font-semibold text-zinc-800 mt-0.5">${s.name}</div>
+                    <div class="text-xs text-zinc-400">${s.days}天后</div>
+                  </div>
+                `).join("")}
+              </div>
+              <p class="text-xs text-zinc-500 leading-relaxed">
+                5岁半小朋友单次专注约 5–8 分钟：每组 10 字自动拆分为 <strong class="text-zinc-700">5字认读 → 5字游戏 → 5字认读 → 5字游戏</strong>；答错不扣分，给出象形口诀提示并在 2 题后立即重现，确保带着成就感结束。
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLearnPhase() {
+        const c = session.activeChars[session.learnIndex];
+        const halfLabel = session.halfIndex === 0 ? "上半场 (1-5字)" : "下半场 (6-10字)";
+        const isLast = session.learnIndex === session.activeChars.length - 1;
+
+        return `
+          <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm lit-pop">
+            <div class="flex items-center justify-between gap-2">
+              <button id="lit-btn-exit" type="button" class="text-xs text-zinc-400 hover:text-zinc-900 cursor-pointer">← 退出</button>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
+                ${session.icon} ${halfLabel} · 认一认 (${session.learnIndex + 1}/${session.activeChars.length})
+              </span>
+              <span class="text-xs text-zinc-400">第${session.halfIndex + 1}/2轮</span>
+            </div>
+
+            <div class="flex gap-1.5">
+              ${session.activeChars.map((_, idx) => `
+                <div class="h-2 flex-1 rounded-full ${idx <= session.learnIndex ? "bg-emerald-500" : "bg-zinc-100"}"></div>
+              `).join("")}
+            </div>
+
+            <div id="lit-flashcard-speak" class="rounded-3xl bg-zinc-50 border-2 border-zinc-200 hover:border-emerald-400 p-6 sm:p-8 text-center space-y-3 cursor-pointer transition select-none">
+              <div class="flex items-center justify-center gap-2 text-lg font-mono text-zinc-500">
+                <span>${c.pinyin}</span>
+                <span class="text-base">🔊</span>
+              </div>
+              <div class="lit-hanzi-font text-8xl sm:text-9xl font-bold text-zinc-900 leading-none py-2">${c.char}</div>
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-zinc-200 text-base font-bold text-zinc-900 shadow-sm">
+                <span class="text-2xl">${c.emoji}</span>
+                <span>${c.word}</span>
+              </div>
+              <p class="text-sm text-zinc-500 pt-1">💡 ${c.hint}</p>
+            </div>
+
+            <div class="flex gap-3">
+              <button id="lit-btn-speak-again" type="button" class="px-5 py-3.5 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-semibold text-sm cursor-pointer">
+                🔊 再读一遍
+              </button>
+              <button id="lit-btn-learn-next" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer">
+                ${isLast ? "🎮 记住啦！开始小游戏 →" : "认识下一个 →"}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderQuizPhase() {
+        const t = session.currentTarget;
+        const pct = Math.min(100, Math.round((session.quizCompleted / session.quizTotal) * 100));
+        const maskedWord = t.word.replace(t.char, "___");
+
+        return `
+          <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm lit-pop">
+            <div class="flex items-center justify-between gap-2">
+              <button id="lit-btn-exit" type="button" class="text-xs text-zinc-400 hover:text-zinc-900 cursor-pointer">← 退出</button>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
+                ${session.icon} ${session.title}
+              </span>
+              <span class="text-xs font-bold tabular-nums text-emerald-600">${session.quizCompleted} / ${session.quizTotal}</span>
+            </div>
+
+            <div class="w-full h-2.5 rounded-full bg-zinc-100 overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+
+            <div class="rounded-2xl bg-zinc-50 border border-zinc-200/80 p-4 sm:p-5 text-center space-y-3">
+              ${session.quizStyle === "word" ? `
+                <div class="text-xs text-zinc-500">听声音、看词组，找出空缺的字：</div>
+                <div class="flex items-center justify-center gap-3">
+                  <span class="text-4xl">${t.emoji}</span>
+                  <span class="text-2xl sm:text-3xl font-bold text-zinc-900 tracking-widest">${maskedWord}</span>
+                </div>
+              ` : `
+                <div class="text-xs text-zinc-500">听一听，点出正确的汉字宝宝：</div>
+                <div class="flex items-center justify-center gap-2">
+                  <button id="lit-btn-big-audio" type="button" class="px-5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-base cursor-pointer transition flex items-center gap-2">
+                    <span class="text-xl">🔊</span>
+                    <span>「${t.word}」的哪个字？</span>
+                  </button>
+                </div>
+              `}
+
+              <div class="flex items-center justify-center gap-2 pt-1">
+                ${session.quizStyle === "word" ? `
+                  <button id="lit-btn-replay-audio" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-200 text-xs font-medium text-zinc-700 cursor-pointer">
+                    🔊 听发音
+                  </button>
+                ` : ""}
+                <button id="lit-btn-show-hint" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-200 text-xs font-medium text-zinc-700 cursor-pointer">
+                  💡 给我一点提示
+                </button>
+              </div>
+
+              <div id="lit-quiz-hint-box" class="${session.hintShown ? "" : "hidden"} text-xs px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 inline-flex items-center gap-2">
+                <span class="text-lg">${t.emoji}</span>
+                <span>提示：${t.hint}（${t.pinyin}）</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              ${session.options.map(opt => `
+                <button type="button" data-lit-char-id="${opt.id}" class="lit-choice-card rounded-2xl bg-zinc-50 hover:bg-white border-2 border-zinc-200 hover:border-zinc-900 py-6 sm:py-8 px-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none">
+                  ${state.settings.showQuizPinyin ? `<span class="text-xs font-mono text-zinc-400">${opt.pinyin}</span>` : ""}
+                  <span class="lit-hanzi-font text-6xl sm:text-7xl font-bold text-zinc-900 leading-none">${opt.char}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDonePhase() {
+        const next = getNextUnlearnedBatch();
+        const dueCount = getDueChars().length;
+        const isDaily = session.mode === "daily";
+        const todayBatches = state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
+
+        return `
+          <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm lit-pop">
+            <div class="text-6xl">🎉</div>
+            <div class="space-y-1">
+              <h2 class="text-2xl font-bold text-zinc-900">${isDaily ? "哇！本组10个字全部通关啦！" : "太棒了！记忆复习完成！"}</h2>
+              <p class="text-sm text-zinc-500">
+                ${isDaily
+                  ? `今天已经完成 ${todayBatches} 组（共 ${todayBatches * 10} 个新字），明天记得来浇水复习哦 🌱`
+                  : "这些汉字宝宝在你的大脑里扎根更深啦！"}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2 max-w-md mx-auto pt-1">
+              ${session.allChars.map(c => {
+                const p = state.progress[c.id];
+                const st = SRS_STAGES[p ? p.stage : 1];
+                return `
+                  <div class="p-2 rounded-xl bg-zinc-50 border border-zinc-200/80 flex flex-col items-center">
+                    <span class="lit-hanzi-font text-2xl font-bold text-zinc-900">${c.char}</span>
+                    <span class="text-xs mt-0.5" title="${st.name}">${st.icon}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              ${next ? `
+                <button id="lit-btn-challenge-more" type="button" class="py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer">
+                  🚀 Challenge More! 再学下一组 (+10字)
+                </button>
+              ` : ""}
+              ${dueCount > 0 ? `
+                <button id="lit-btn-done-review" type="button" class="py-3.5 px-5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold text-sm cursor-pointer">
+                  🔁 继续复习 (${dueCount}字)
+                </button>
+              ` : ""}
+              <button id="lit-btn-done-home" type="button" class="py-3.5 px-5 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-semibold text-sm cursor-pointer">
+                🏠 返回首页
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderReviewHome() {
+        const today = getCurrentDay();
+        const due = getDueChars();
+        const tricky = getTrickyChars();
+        const learned = CHAR_BANK.filter(c => state.progress[c.id]);
+
+        const stageCounts = SRS_STAGES.slice(1).map(s => ({
+          ...s,
+          count: learned.filter(c => state.progress[c.id].stage === s.stage).length
+        }));
+
+        const upcoming = learned.filter(c => {
+          const d = state.progress[c.id].nextReviewDay - today;
+          return d > 0 && d <= 3;
+        }).sort((a, b) => state.progress[a.id].nextReviewDay - state.progress[b.id].nextReviewDay);
+
+        return `
+          <div class="space-y-4 lit-pop">
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-5 space-y-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-xl font-bold text-zinc-900 flex items-center gap-2">
+                    <span>🔁</span>
+                    <span>今日记忆曲线复习</span>
+                  </h2>
+                  <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+                    按 <strong class="text-zinc-700">1天 → 2天 → 4天 → 7天 → 15天 → 30天</strong> 自动挑选快遗忘的字
+                  </p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center">
+                  <div class="text-2xl font-bold tabular-nums ${due.length > 0 ? "text-amber-600" : "text-emerald-600"}">${due.length}</div>
+                  <div class="text-xs text-zinc-400">今日待复习</div>
+                </div>
+              </div>
+
+              ${due.length > 0 ? `
+                <div class="flex flex-wrap gap-2">
+                  ${due.slice(0, 12).map(c => {
+                    const p = state.progress[c.id];
+                    const st = SRS_STAGES[p.stage];
+                    return `
+                      <span class="px-2.5 py-1 rounded-xl bg-zinc-50 border border-zinc-200/80 text-sm font-semibold inline-flex items-center gap-1">
+                        <span class="lit-hanzi-font text-base text-zinc-900">${c.char}</span>
+                        <span class="text-xs">${st.icon}</span>
+                      </span>
+                    `;
+                  }).join("")}
+                  ${due.length > 12 ? `<span class="text-xs text-zinc-400 self-center">+${due.length - 12}字</span>` : ""}
+                </div>
+                <button id="lit-btn-start-review" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer">
+                  🌱 开始复习（本轮 ${Math.min(10, due.length)} 字）
+                </button>
+              ` : `
+                <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/70 text-center space-y-2">
+                  <div class="text-3xl">${learned.length === 0 ? "🌰" : "✨"}</div>
+                  <div class="text-sm font-semibold text-zinc-800">
+                    ${learned.length === 0 ? "还没有学过汉字哦，先去「今日闯关」认识第一组10个字吧！" : "太棒了！今天到期的字都复习完啦！"}
+                  </div>
+                  ${learned.length > 0 ? `
+                    <button id="lit-btn-sim-tomorrow-inline" type="button" class="mt-1 px-4 py-2 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer">
+                      ⏭️ 家长体验：模拟明天 (+1天) 看看哪些字到期
+                    </button>
+                  ` : ""}
+                </div>
+              `}
+            </div>
+
+            ${tricky.length > 0 ? `
+              <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div>
+                  <h3 class="text-sm font-bold text-zinc-900">🎯 易错字小加油站 (${tricky.length}字)</h3>
+                  <p class="text-xs text-zinc-500 mt-0.5">之前用过提示或点错过的字，可以随时单独练一练</p>
+                </div>
+                <button id="lit-btn-start-tricky" type="button" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer">
+                  去练易错字 →
+                </button>
+              </div>
+            ` : ""}
+
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 space-y-3 shadow-sm">
+              <h3 class="text-sm font-bold text-zinc-900">📊 记忆成长树分布</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                ${stageCounts.map(s => `
+                  <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xl">${s.icon}</span>
+                      <div>
+                        <div class="text-xs font-bold text-zinc-800">${s.name}</div>
+                        <div class="text-xs text-zinc-400">${s.days}天间隔</div>
+                      </div>
+                    </div>
+                    <span class="text-lg font-bold text-zinc-900 tabular-nums">${s.count}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            ${upcoming.length > 0 ? `
+              <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 space-y-2.5 shadow-sm">
+                <h3 class="text-sm font-bold text-zinc-900">🗓️ 未来3天即将复习</h3>
+                <div class="flex flex-wrap gap-2">
+                  ${upcoming.slice(0, 15).map(c => {
+                    const daysLeft = state.progress[c.id].nextReviewDay - today;
+                    return `
+                      <div class="px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200/70 text-xs flex items-center gap-1.5">
+                        <span class="lit-hanzi-font text-base font-bold text-zinc-900">${c.char}</span>
+                        <span class="text-zinc-400">${daysLeft}天后</span>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      function renderGardenHome() {
+        const today = getCurrentDay();
+        const learnedCount = Object.keys(state.progress).length;
+        const masteredCount = Object.values(state.progress).filter(p => p.stage >= 4).length;
+
+        return `
+          <div class="space-y-4 lit-pop">
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div>
+                <h2 class="text-lg font-bold text-zinc-900">🌳 字宝宝花园</h2>
+                <p class="text-xs text-zinc-500">点击任意汉字可听读音 · 已学 ${learnedCount} 字 · 牢固掌握(🍎以上) ${masteredCount} 字</p>
+              </div>
+              <div class="flex gap-1.5 text-xs">
+                ${[
+                  { k: "all", label: "全部(100)" },
+                  { k: "learned", label: `已学(${learnedCount})` },
+                  { k: "due", label: `待复习(${getDueChars().length})` }
+                ].map(f => `
+                  <button type="button" data-lit-gfilter="${f.k}" class="lit-gfilter-btn px-3 py-1.5 rounded-lg border cursor-pointer font-medium ${
+                    gardenFilter === f.k
+                      ? "bg-zinc-900 text-white border-zinc-900"
+                      : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                  }">${f.label}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              ${BATCH_THEMES.map(theme => {
+                let chars = CHAR_BANK.filter(c => c.batch === theme.id);
+                if (gardenFilter === "learned") chars = chars.filter(c => state.progress[c.id]);
+                if (gardenFilter === "due") chars = chars.filter(c => state.progress[c.id] && state.progress[c.id].nextReviewDay <= today);
+                if (chars.length === 0) return "";
+
+                return `
+                  <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 space-y-2.5 shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <div class="text-sm font-bold text-zinc-900 flex items-center gap-1.5">
+                        <span>${theme.icon}</span>
+                        <span>第 ${theme.id} 组 · ${theme.title}</span>
+                      </div>
+                      <span class="text-xs text-zinc-400">${chars.filter(c => state.progress[c.id]).length}/${chars.length}</span>
+                    </div>
+                    <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                      ${chars.map(c => {
+                        const p = state.progress[c.id];
+                        const st = SRS_STAGES[p ? p.stage : 0];
+                        const isDue = p && p.nextReviewDay <= today;
+                        return `
+                          <button type="button" data-lit-speak-char="${c.id}" class="lit-garden-char rounded-xl p-2 border text-center cursor-pointer transition flex flex-col items-center justify-center ${
+                            p
+                              ? (isDue
+                                  ? "bg-amber-50 border-amber-300"
+                                  : "bg-zinc-50 border-zinc-200/80 hover:border-zinc-900")
+                              : "bg-zinc-50/40 border-zinc-100 opacity-50 hover:opacity-80"
+                          }" title="${c.word} (${c.pinyin}) · ${st.name}">
+                            <span class="lit-hanzi-font text-xl font-bold text-zinc-900 leading-none">${c.char}</span>
+                            <span class="text-xs mt-1">${st.icon}</span>
+                          </button>
+                        `;
+                      }).join("")}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        updateHeaderUI();
+        const main = document.getElementById("lit-main-content");
+
+        if (session) {
+          if (session.phase === "learn") {
+            main.innerHTML = renderLearnPhase();
+            const c = session.activeChars[session.learnIndex];
+            const speakFn = () => speakText(`${c.char}，${c.word}的${c.char}`);
+            document.getElementById("lit-btn-exit").onclick = () => { session = null; render(); };
+            document.getElementById("lit-flashcard-speak").onclick = speakFn;
+            document.getElementById("lit-btn-speak-again").onclick = speakFn;
+            document.getElementById("lit-btn-learn-next").onclick = () => {
+              if (session.learnIndex < session.activeChars.length - 1) {
+                session.learnIndex++;
+                render();
+                if (state.settings.autoSpeak) {
+                  const nextC = session.activeChars[session.learnIndex];
+                  speakText(`${nextC.char}，${nextC.word}的${nextC.char}`);
+                }
+              } else {
+                startQuizForActiveChars();
+              }
+            };
+          } else if (session.phase === "quiz") {
+            main.innerHTML = renderQuizPhase();
+            const t = session.currentTarget;
+            const speakPrompt = () => speakText(`请找出，${t.word}的，${t.char}`);
+            document.getElementById("lit-btn-exit").onclick = () => { session = null; render(); };
+            const bigAudio = document.getElementById("lit-btn-big-audio");
+            if (bigAudio) bigAudio.onclick = speakPrompt;
+            const replayAudio = document.getElementById("lit-btn-replay-audio");
+            if (replayAudio) replayAudio.onclick = speakPrompt;
+            document.getElementById("lit-btn-show-hint").onclick = () => {
+              session.hintShown = true;
+              document.getElementById("lit-quiz-hint-box").classList.remove("hidden");
+              speakText(`${t.hint}，${t.word}的${t.char}`);
+            };
+            document.querySelectorAll(".lit-choice-card").forEach(btn => {
+              btn.onclick = () => handleQuizChoice(btn.dataset.litCharId, btn);
+            });
+          } else {
+            main.innerHTML = renderDonePhase();
+            const moreBtn = document.getElementById("lit-btn-challenge-more");
+            if (moreBtn) moreBtn.onclick = () => { session = null; startDailyBatch(); };
+            const revBtn = document.getElementById("lit-btn-done-review");
+            if (revBtn) revBtn.onclick = () => { session = null; currentTab = "review"; startReviewSession("review"); };
+            document.getElementById("lit-btn-done-home").onclick = () => { session = null; render(); };
+          }
+          return;
+        }
+
+        if (currentTab === "daily") {
+          main.innerHTML = renderDailyHome();
+          const startBtn = document.getElementById("lit-btn-start-daily");
+          if (startBtn) startBtn.onclick = startDailyBatch;
+          const quickRev = document.getElementById("lit-btn-quick-review");
+          if (quickRev) quickRev.onclick = () => { currentTab = "review"; startReviewSession("review"); };
+          const goRev = document.getElementById("lit-go-review-complete");
+          if (goRev) goRev.onclick = () => { currentTab = "review"; render(); };
+        } else if (currentTab === "review") {
+          main.innerHTML = renderReviewHome();
+          const startRev = document.getElementById("lit-btn-start-review");
+          if (startRev) startRev.onclick = () => startReviewSession("review");
+          const startTricky = document.getElementById("lit-btn-start-tricky");
+          if (startTricky) startTricky.onclick = () => startReviewSession("tricky");
+          const simBtn = document.getElementById("lit-btn-sim-tomorrow-inline");
+          if (simBtn) {
+            simBtn.onclick = () => {
+              state.simDayOffset = (state.simDayOffset || 0) + 1;
+              saveState();
+              render();
+            };
+          }
+        } else {
+          main.innerHTML = renderGardenHome();
+          document.querySelectorAll(".lit-gfilter-btn").forEach(btn => {
+            btn.onclick = () => {
+              gardenFilter = btn.dataset.litGfilter;
+              render();
+            };
+          });
+          document.querySelectorAll(".lit-garden-char").forEach(btn => {
+            btn.onclick = () => {
+              const c = getCharById(btn.dataset.litSpeakChar);
+              if (c) speakText(`${c.char}，${c.word}的${c.char}`);
+            };
+          });
+        }
+      }
+
+      document.querySelectorAll(".lit-tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          session = null;
+          currentTab = btn.dataset.litTab;
+          render();
+        };
+      });
+
+      const settingsModal = document.getElementById("lit-settings-modal");
+      document.getElementById("lit-btn-settings").onclick = () => {
+        document.getElementById("lit-opt-quiz-pinyin").checked = Boolean(state.settings.showQuizPinyin);
+        document.getElementById("lit-opt-auto-speak").checked = state.settings.autoSpeak !== false;
+        document.getElementById("lit-opt-speech-rate").value = String(state.settings.speechRate || 0.85);
+        updateHeaderUI();
+        settingsModal.classList.remove("hidden");
+      };
+
+      function closeSettings() {
+        state.settings.showQuizPinyin = document.getElementById("lit-opt-quiz-pinyin").checked;
+        state.settings.autoSpeak = document.getElementById("lit-opt-auto-speak").checked;
+        state.settings.speechRate = Number(document.getElementById("lit-opt-speech-rate").value);
+        saveState();
+        settingsModal.classList.add("hidden");
+        render();
+      }
+
+      document.getElementById("lit-close-settings").onclick = closeSettings;
+      document.getElementById("lit-btn-save-settings").onclick = closeSettings;
+      settingsModal.onclick = (e) => { if (e.target === settingsModal) closeSettings(); };
+
+      document.getElementById("lit-btn-sim-next-day").onclick = () => {
+        state.simDayOffset = (state.simDayOffset || 0) + 1;
+        saveState();
+        updateHeaderUI();
+      };
+      document.getElementById("lit-btn-sim-plus-3").onclick = () => {
+        state.simDayOffset = (state.simDayOffset || 0) + 3;
+        saveState();
+        updateHeaderUI();
+      };
+      document.getElementById("lit-btn-reset-all").onclick = () => {
+        if (confirm("确定要清空所有识字记录和星星吗？")) {
+          localStorage.removeItem(STORAGE_KEY);
+          state = loadState();
+          session = null;
+          settingsModal.classList.add("hidden");
+          render();
+        }
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>

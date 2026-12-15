@@ -1,0 +1,13 @@
+{
+  "name": "literacy",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "public"
+  },
+  "routes": [
+    {
+      "pattern": "literacy.joetestlife.me",
+      "custom_domain": true
+    }
+  ]
+}
