@@ -6,6 +6,12 @@
     "directory": "public",
     "binding": "ASSETS"
   },
+  "kv_namespaces": [
+    {
+      "binding": "LITERACY_KV",
+      "id": "58793b227036405daf3016450fc1429f"
+    }
+  ],
   "routes": [
     {
       "pattern": "literacy.joetestlife.me",
