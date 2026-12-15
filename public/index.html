@@ -209,6 +209,16 @@
               class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900"
             />
           </div>
+          <div id="lit-auth-key-wrap" class="hidden">
+            <label class="block text-xs font-medium text-zinc-600 mb-1">注册安全码（Security Key）</label>
+            <input
+              id="lit-auth-security-key"
+              type="password"
+              autocomplete="off"
+              placeholder="输入管理员提供的安全码"
+              class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-sm focus:outline-none focus:border-zinc-900"
+            />
+          </div>
         </div>
 
         <div id="lit-auth-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
@@ -1615,14 +1625,17 @@
         const tabLogin = document.getElementById("lit-auth-tab-login");
         const tabReg = document.getElementById("lit-auth-tab-register");
         const submitBtn = document.getElementById("lit-auth-submit");
+        const keyWrap = document.getElementById("lit-auth-key-wrap");
         if (mode === "login") {
           tabLogin.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition bg-white text-zinc-900 shadow-sm";
           tabReg.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition text-zinc-500";
           submitBtn.textContent = "登录";
+          if (keyWrap) keyWrap.classList.add("hidden");
         } else {
           tabReg.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition bg-white text-zinc-900 shadow-sm";
           tabLogin.className = "py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition text-zinc-500";
           submitBtn.textContent = "新建账号并同步当前进度";
+          if (keyWrap) keyWrap.classList.remove("hidden");
         }
       }
 
@@ -1639,6 +1652,7 @@
       document.getElementById("lit-auth-submit").onclick = async () => {
         const username = document.getElementById("lit-auth-username").value.trim();
         const pin = document.getElementById("lit-auth-pin").value.trim();
+        const securityKey = document.getElementById("lit-auth-security-key").value.trim();
         authError.classList.add("hidden");
 
         if (!username) {
@@ -1651,6 +1665,11 @@
           authError.classList.remove("hidden");
           return;
         }
+        if (authMode === "register" && !securityKey) {
+          authError.textContent = "新建账号需要输入注册安全码 (Security Key)";
+          authError.classList.remove("hidden");
+          return;
+        }
 
         const submitBtn = document.getElementById("lit-auth-submit");
         submitBtn.disabled = true;
@@ -1658,7 +1677,9 @@
 
         try {
           const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-          const payload = authMode === "register" ? { username, pin, initialState: state } : { username, pin };
+          const payload = authMode === "register"
+            ? { username, pin, securityKey, initialState: state }
+            : { username, pin };
           const res = await fetch(endpoint, {
             method: "POST",
             headers: { "content-type": "application/json" },

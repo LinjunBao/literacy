@@ -34,7 +34,18 @@ async function handleApi(request, env, url) {
   }
 
   if (url.pathname === "/api/auth/register" && request.method === "POST") {
-    const { username, pin, initialState } = await request.json();
+    const { username, pin, securityKey, initialState } = await request.json();
+    const expectedKey = String(env.SIGNUP_SECURITY_KEY || "").trim();
+    if (!expectedKey) {
+      return jsonResponse(
+        { ok: false, error: "尚未配置注册安全码 (SIGNUP_SECURITY_KEY)，请先在 Cloudflare 后台设置" },
+        403
+      );
+    }
+    if (!securityKey || (await sha256Hex(String(securityKey).trim())) !== (await sha256Hex(expectedKey))) {
+      return jsonResponse({ ok: false, error: "注册安全码不正确，无法新建账号" }, 403);
+    }
+
     const norm = normalizeUser(username);
     if (!norm || norm.length > 32) {
       return jsonResponse({ ok: false, error: "请输入 1-32 位昵称" }, 400);
