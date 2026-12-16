@@ -287,19 +287,19 @@
             <div class="font-medium text-emerald-950">📥 快速补录已学批次</div>
             <div class="text-xs text-emerald-800/80">换域名/换设备后，一键把已学过的组标记为今日完成（明天自动进入复习）</div>
           </div>
-          <div class="flex gap-2">
-            <select id="lit-recover-batches" class="px-2.5 py-2 rounded-lg bg-white border border-emerald-200 text-xs font-medium text-zinc-800">
-              <option value="1">第 1 组 (10字)</option>
-              <option value="2">第 1–2 组 (20字)</option>
-              <option value="3">第 1–3 组 (30字)</option>
-              <option value="4">第 1–4 组 (40字)</option>
-              <option value="5">第 1–5 组 (50字)</option>
-              <option value="6" selected>第 1–6 组 (60字)</option>
-              <option value="7">第 1–7 组 (70字)</option>
-              <option value="8">第 1–8 组 (80字)</option>
-              <option value="9">第 1–9 组 (90字)</option>
-              <option value="10">全部 10 组 (100字)</option>
-            </select>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-zinc-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-2 shrink-0">
+              <span>第 1–</span>
+              <input
+                id="lit-recover-batches"
+                type="number"
+                min="1"
+                max="100"
+                value="6"
+                class="w-12 text-center font-bold text-zinc-900 focus:outline-none"
+              />
+              <span>组</span>
+            </label>
             <button
               id="lit-btn-recover-batches"
               type="button"
@@ -376,132 +376,11 @@
     </div>
   </div>
 
+  <script src="/chars.js"></script>
   <script>
     (function () {
-      const BATCH_THEMES = [
-        { id: 1, title: "自然小世界", icon: "🌄", desc: "日月山水，大自然最常见" },
-        { id: 2, title: "小小身体", icon: "🖐️", desc: "认识自己的五官和手脚" },
-        { id: 3, title: "数字乐园", icon: "🔢", desc: "一到十，数数真有趣" },
-        { id: 4, title: "动物好朋友", icon: "🐱", desc: "可爱的小动物们" },
-        { id: 5, title: "花草与水果", icon: "🌻", desc: "植物、粮食和瓜果" },
-        { id: 6, title: "方向与对比", icon: "⬆️", desc: "上下左右，大小多少" },
-        { id: 7, title: "温暖的家", icon: "🏡", desc: "爸爸妈妈和家人们" },
-        { id: 8, title: "天空与四季", icon: "❄️", desc: "春夏秋冬，刮风下雪" },
-        { id: 9, title: "彩色世界", icon: "🎨", desc: "五颜六色的画笔" },
-        { id: 10, title: "快乐动起来", icon: "🏃", desc: "跑跳笑吃，每天的动作" }
-      ];
-
-      const CHAR_BANK = [
-        { id: "c01", batch: 1, char: "日", pinyin: "rì", emoji: "☀️", word: "红日", hint: "圆圆的太阳挂在天上" },
-        { id: "c02", batch: 1, char: "月", pinyin: "yuè", emoji: "🌙", word: "月亮", hint: "弯弯的月亮像小船" },
-        { id: "c03", batch: 1, char: "水", pinyin: "shuǐ", emoji: "💧", word: "喝水", hint: "清清的河水哗啦啦流" },
-        { id: "c04", batch: 1, char: "火", pinyin: "huǒ", emoji: "🔥", word: "大火", hint: "红红的火苗往上跳" },
-        { id: "c05", batch: 1, char: "山", pinyin: "shān", emoji: "⛰️", word: "高山", hint: "三座尖尖的山峰连一起" },
-        { id: "c06", batch: 1, char: "石", pinyin: "shí", emoji: "🪨", word: "石头", hint: "山崖下面滚落一块大石头" },
-        { id: "c07", batch: 1, char: "木", pinyin: "mù", emoji: "🪵", word: "木头", hint: "一棵小树有树干和树枝" },
-        { id: "c08", batch: 1, char: "土", pinyin: "tǔ", emoji: "🟫", word: "泥土", hint: "小草从地上的泥土里长出来" },
-        { id: "c09", batch: 1, char: "风", pinyin: "fēng", emoji: "🌬️", word: "大风", hint: "呼呼吹过的微风" },
-        { id: "c10", batch: 1, char: "雨", pinyin: "yǔ", emoji: "🌧️", word: "下雨", hint: "窗户外面飘着四滴小雨点" },
-
-        { id: "c11", batch: 2, char: "人", pinyin: "rén", emoji: "🧍", word: "大人", hint: "一撇一捺两条腿站稳" },
-        { id: "c12", batch: 2, char: "口", pinyin: "kǒu", emoji: "👄", word: "张口", hint: "方方正正像张开的小嘴巴" },
-        { id: "c13", batch: 2, char: "手", pinyin: "shǒu", emoji: "✋", word: "小手", hint: "伸出小手拍一拍" },
-        { id: "c14", batch: 2, char: "足", pinyin: "zú", emoji: "🦶", word: "足球", hint: "用脚踢足球，足就是脚" },
-        { id: "c15", batch: 2, char: "目", pinyin: "mù", emoji: "👀", word: "目光", hint: "竖起来的大眼睛，中间两横" },
-        { id: "c16", batch: 2, char: "耳", pinyin: "ěr", emoji: "👂", word: "耳朵", hint: "听声音的小耳朵" },
-        { id: "c17", batch: 2, char: "头", pinyin: "tóu", emoji: "🧒", word: "头发", hint: "大字上面顶着两点小辫子" },
-        { id: "c18", batch: 2, char: "心", pinyin: "xīn", emoji: "❤️", word: "开心", hint: "弯弯卧钩装着三颗爱心点" },
-        { id: "c19", batch: 2, char: "牙", pinyin: "yá", emoji: "🦷", word: "刷牙", hint: "早晚要刷白白的牙齿" },
-        { id: "c20", batch: 2, char: "舌", pinyin: "shé", emoji: "👅", word: "舌头", hint: "嘴巴上面伸出小舌头" },
-
-        { id: "c21", batch: 3, char: "一", pinyin: "yī", emoji: "1️⃣", word: "一个", hint: "一根横着的小木棒" },
-        { id: "c22", batch: 3, char: "二", pinyin: "èr", emoji: "2️⃣", word: "二月", hint: "上短下长两根横线" },
-        { id: "c23", batch: 3, char: "三", pinyin: "sān", emoji: "3️⃣", word: "三个", hint: "三根横线排排队" },
-        { id: "c24", batch: 3, char: "四", pinyin: "sì", emoji: "4️⃣", word: "四个", hint: "大口框框里面藏着小儿" },
-        { id: "c25", batch: 3, char: "五", pinyin: "wǔ", emoji: "5️⃣", word: "五个", hint: "一只手有五根手指头" },
-        { id: "c26", batch: 3, char: "六", pinyin: "liù", emoji: "6️⃣", word: "六一", hint: "戴着小帽子的六" },
-        { id: "c27", batch: 3, char: "七", pinyin: "qī", emoji: "7️⃣", word: "七彩", hint: "一星期有七天" },
-        { id: "c28", batch: 3, char: "八", pinyin: "bā", emoji: "8️⃣", word: "八只", hint: "一撇一捺像小胡子" },
-        { id: "c29", batch: 3, char: "九", pinyin: "jiǔ", emoji: "9️⃣", word: "九个", hint: "弯弯钩子像小滑梯" },
-        { id: "c30", batch: 3, char: "十", pinyin: "shí", emoji: "🔟", word: "十分", hint: "一横一竖像十字路口" },
-
-        { id: "c31", batch: 4, char: "鸟", pinyin: "niǎo", emoji: "🐦", word: "小鸟", hint: "中间一点是小鸟的眼睛" },
-        { id: "c32", batch: 4, char: "鱼", pinyin: "yú", emoji: "🐟", word: "小鱼", hint: "尖尖鱼头，下面一横是鱼尾" },
-        { id: "c33", batch: 4, char: "虫", pinyin: "chóng", emoji: "🐛", word: "小虫", hint: "弯弯曲曲爬行的小毛虫" },
-        { id: "c34", batch: 4, char: "马", pinyin: "mǎ", emoji: "🐴", word: "小马", hint: "哒哒哒跑得很快的小马" },
-        { id: "c35", batch: 4, char: "牛", pinyin: "niú", emoji: "🐮", word: "牛奶", hint: "头顶长着尖尖的牛角" },
-        { id: "c36", batch: 4, char: "羊", pinyin: "yáng", emoji: "🐑", word: "小羊", hint: "头顶两只弯弯的小羊角" },
-        { id: "c37", batch: 4, char: "犬", pinyin: "quǎn", emoji: "🐶", word: "警犬", hint: "大字右边加一点就是小狗" },
-        { id: "c38", batch: 4, char: "猫", pinyin: "māo", emoji: "🐱", word: "小猫", hint: "喵喵叫爱吃鱼的小猫咪" },
-        { id: "c39", batch: 4, char: "虎", pinyin: "hǔ", emoji: "🐯", word: "老虎", hint: "森林里威风的大老虎" },
-        { id: "c40", batch: 4, char: "兔", pinyin: "tù", emoji: "🐰", word: "兔子", hint: "右边一点是兔子短短的小尾巴" },
-
-        { id: "c41", batch: 5, char: "花", pinyin: "huā", emoji: "🌸", word: "花朵", hint: "草字头下面开出漂亮的花" },
-        { id: "c42", batch: 5, char: "草", pinyin: "cǎo", emoji: "🌿", word: "小草", hint: "太阳一照，草字头的小草发芽啦" },
-        { id: "c43", batch: 5, char: "树", pinyin: "shù", emoji: "🌳", word: "大树", hint: "木字旁，长得高高的大树" },
-        { id: "c44", batch: 5, char: "叶", pinyin: "yè", emoji: "🍃", word: "树叶", hint: "口字加十，绿绿的小树叶" },
-        { id: "c45", batch: 5, char: "果", pinyin: "guǒ", emoji: "🍎", word: "苹果", hint: "木头上面结了一个大果子" },
-        { id: "c46", batch: 5, char: "瓜", pinyin: "guā", emoji: "🍉", word: "西瓜", hint: "藤蔓下面挂着甜西瓜" },
-        { id: "c47", batch: 5, char: "米", pinyin: "mǐ", emoji: "🍚", word: "米饭", hint: "香喷喷的白米粒" },
-        { id: "c48", batch: 5, char: "豆", pinyin: "dòu", emoji: "🫛", word: "豆子", hint: "圆滚滚的小豆豆" },
-        { id: "c49", batch: 5, char: "竹", pinyin: "zhú", emoji: "🎋", word: "竹子", hint: "两根高高的竹竿长满竹叶" },
-        { id: "c50", batch: 5, char: "苗", pinyin: "miáo", emoji: "🌱", word: "禾苗", hint: "田地里长出嫩绿的小草苗" },
-
-        { id: "c51", batch: 6, char: "上", pinyin: "shàng", emoji: "⬆️", word: "上面", hint: "小短横指着上面" },
-        { id: "c52", batch: 6, char: "下", pinyin: "xià", emoji: "⬇️", word: "下面", hint: "小点点指着下面" },
-        { id: "c53", batch: 6, char: "左", pinyin: "zuǒ", emoji: "⬅️", word: "左手", hint: "下面有个工字，左手帮做工" },
-        { id: "c54", batch: 6, char: "右", pinyin: "yòu", emoji: "➡️", word: "右手", hint: "下面有个口字，右手拿勺吃饭" },
-        { id: "c55", batch: 6, char: "大", pinyin: "dà", emoji: "🐘", word: "大小", hint: "一个人张开双臂说好大呀" },
-        { id: "c56", batch: 6, char: "小", pinyin: "xiǎo", emoji: "🐜", word: "小小", hint: "三颗小小的水珠聚一起" },
-        { id: "c57", batch: 6, char: "多", pinyin: "duō", emoji: "🎈", word: "很多", hint: "两个夕字叠一起，真多呀" },
-        { id: "c58", batch: 6, char: "少", pinyin: "shǎo", emoji: "🫧", word: "多少", hint: "小字下面加一撇，变少啦" },
-        { id: "c59", batch: 6, char: "长", pinyin: "cháng", emoji: "🦒", word: "长颈鹿", hint: "长长的脖子像长颈鹿" },
-        { id: "c60", batch: 6, char: "短", pinyin: "duǎn", emoji: "📏", word: "短发", hint: "和长相反，短短的尺子" },
-
-        { id: "c61", batch: 7, char: "爸", pinyin: "bà", emoji: "👨", word: "爸爸", hint: "父字头，高大温暖的爸爸" },
-        { id: "c62", batch: 7, char: "妈", pinyin: "mā", emoji: "👩", word: "妈妈", hint: "女字旁加马，最爱的妈妈" },
-        { id: "c63", batch: 7, char: "爷", pinyin: "yé", emoji: "👴", word: "爷爷", hint: "父字头，笑眯眯的爷爷" },
-        { id: "c64", batch: 7, char: "奶", pinyin: "nǎi", emoji: "👵", word: "奶奶", hint: "女字旁，慈祥的奶奶" },
-        { id: "c65", batch: 7, char: "哥", pinyin: "gē", emoji: "👦", word: "哥哥", hint: "两个可字叠起来，棒棒的哥哥" },
-        { id: "c66", batch: 7, char: "姐", pinyin: "jiě", emoji: "👧", word: "姐姐", hint: "女字旁加且，温柔的姐姐" },
-        { id: "c67", batch: 7, char: "弟", pinyin: "dì", emoji: "🧒", word: "弟弟", hint: "头顶两根小呆毛的弟弟" },
-        { id: "c68", batch: 7, char: "妹", pinyin: "mèi", emoji: "👧", word: "妹妹", hint: "女字旁加未，可爱的小妹妹" },
-        { id: "c69", batch: 7, char: "家", pinyin: "jiā", emoji: "🏠", word: "回家", hint: "大屋顶下面住着一家人" },
-        { id: "c70", batch: 7, char: "爱", pinyin: "ài", emoji: "💖", word: "爱心", hint: "屋檐下有好朋友，充满爱" },
-
-        { id: "c71", batch: 8, char: "天", pinyin: "tiān", emoji: "🌤️", word: "天空", hint: "大字头顶上一大片蓝天" },
-        { id: "c72", batch: 8, char: "云", pinyin: "yún", emoji: "☁️", word: "白云", hint: "软绵绵飘在天上的云朵" },
-        { id: "c73", batch: 8, char: "电", pinyin: "diàn", emoji: "⚡", word: "闪电", hint: "弯弯长尾巴像一道闪电" },
-        { id: "c74", batch: 8, char: "雪", pinyin: "xuě", emoji: "❄️", word: "雪人", hint: "雨字头，冬天飘落的白雪" },
-        { id: "c75", batch: 8, char: "星", pinyin: "xīng", emoji: "⭐", word: "星星", hint: "上面一个日，亮晶晶的星星" },
-        { id: "c76", batch: 8, char: "春", pinyin: "chūn", emoji: "🌷", word: "春天", hint: "三人看日出，暖暖的春天" },
-        { id: "c77", batch: 8, char: "夏", pinyin: "xià", emoji: "🍦", word: "夏天", hint: "吃冰淇淋的热热闹闹夏天" },
-        { id: "c78", batch: 8, char: "秋", pinyin: "qiū", emoji: "🍁", word: "秋天", hint: "禾苗遇上火，红叶飘落的秋天" },
-        { id: "c79", batch: 8, char: "冬", pinyin: "dōng", emoji: "⛄", word: "冬天", hint: "下面两点冰，堆雪人的冬天" },
-        { id: "c80", batch: 8, char: "晴", pinyin: "qíng", emoji: "🌞", word: "晴天", hint: "日字旁加青，出太阳的大晴天" },
-
-        { id: "c81", batch: 9, char: "红", pinyin: "hóng", emoji: "🔴", word: "红色", hint: "像苹果和草莓一样红红的" },
-        { id: "c82", batch: 9, char: "黄", pinyin: "huáng", emoji: "🟡", word: "黄色", hint: "像香蕉和向日葵一样黄黄的" },
-        { id: "c83", batch: 9, char: "蓝", pinyin: "lán", emoji: "🔵", word: "蓝色", hint: "像大海和天空一样蓝蓝的" },
-        { id: "c84", batch: 9, char: "绿", pinyin: "lǜ", emoji: "🟢", word: "绿色", hint: "像树叶和小草一样绿绿的" },
-        { id: "c85", batch: 9, char: "白", pinyin: "bái", emoji: "⚪", word: "白色", hint: "日字上面加一撇，雪白雪白" },
-        { id: "c86", batch: 9, char: "黑", pinyin: "hēi", emoji: "⚫", word: "黑色", hint: "像夜晚和黑猫一样黑黑的" },
-        { id: "c87", batch: 9, char: "金", pinyin: "jīn", emoji: "🥇", word: "金色", hint: "人字屋顶下藏着闪闪发光的金子" },
-        { id: "c88", batch: 9, char: "明", pinyin: "míng", emoji: "💡", word: "明亮", hint: "太阳和月亮在一起，超级明亮" },
-        { id: "c89", batch: 9, char: "亮", pinyin: "liàng", emoji: "✨", word: "闪亮", hint: "亮晶晶的小灯光" },
-        { id: "c90", batch: 9, char: "彩", pinyin: "cǎi", emoji: "🌈", word: "彩虹", hint: "天边五颜六色的彩虹" },
-
-        { id: "c91", batch: 10, char: "看", pinyin: "kàn", emoji: "👀", word: "看见", hint: "把手搭在眼睛上面向远处看" },
-        { id: "c92", batch: 10, char: "听", pinyin: "tīng", emoji: "🎧", word: "听歌", hint: "竖起耳朵仔细听故事" },
-        { id: "c93", batch: 10, char: "说", pinyin: "shuō", emoji: "🗣️", word: "说话", hint: "言字旁，开心大声说话" },
-        { id: "c94", batch: 10, char: "走", pinyin: "zǒu", emoji: "🚶", word: "走路", hint: "一步一步稳稳地走路" },
-        { id: "c95", batch: 10, char: "跑", pinyin: "pǎo", emoji: "🏃", word: "跑步", hint: "足字旁，迈开双脚飞快跑" },
-        { id: "c96", batch: 10, char: "跳", pinyin: "tiào", emoji: "🦘", word: "跳高", hint: "足字旁，像小兔子一样跳起来" },
-        { id: "c97", batch: 10, char: "笑", pinyin: "xiào", emoji: "😄", word: "微笑", hint: "竹字头下弯弯眼，哈哈大笑" },
-        { id: "c98", batch: 10, char: "哭", pinyin: "kū", emoji: "😢", word: "哭泣", hint: "两个口像大眼睛流下眼泪" },
-        { id: "c99", batch: 10, char: "吃", pinyin: "chī", emoji: "🍽️", word: "吃饭", hint: "口字旁，大口大口吃饭香" },
-        { id: "c100", batch: 10, char: "喝", pinyin: "hē", emoji: "🥤", word: "喝水", hint: "口字旁，咕嘟咕嘟喝水" }
-      ];
+      const BATCH_THEMES = window.LIT_BATCH_THEMES || [];
+      const CHAR_BANK = window.LIT_CHAR_BANK || [];
 
       const SRS_STAGES = [
         { stage: 0, name: "未学习", icon: "🌰", days: 0 },
@@ -577,6 +456,7 @@
       let currentTab = "daily";
       let session = null;
       let gardenFilter = "all";
+      let gardenTier = "t1";
       let audioCtx = null;
       let syncTimer = null;
 
@@ -1097,7 +977,7 @@
           return `
             <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 text-center space-y-4 shadow-sm lit-pop">
               <div class="text-5xl">🏆</div>
-              <h2 class="text-xl font-bold text-zinc-900">太棒了！全部 100 个启蒙汉字都学完啦！</h2>
+              <h2 class="text-xl font-bold text-zinc-900">太棒了！全部 ${CHAR_BANK.length} 个汉字都学完啦！</h2>
               <p class="text-sm text-zinc-500">去「记忆复习」巩固记忆曲线，或者在「字宝宝花园」看看你的汉字大森林吧。</p>
               <button id="lit-go-review-complete" type="button" class="px-6 py-3 rounded-xl bg-zinc-900 text-white font-bold cursor-pointer">
                 🔁 去记忆复习
@@ -1481,35 +1361,58 @@
         `;
       }
 
+      const GARDEN_TIERS = [
+        { k: "t1", label: "启蒙 1–10组", min: 1, max: 10 },
+        { k: "t2", label: "幼小衔接 11–30组", min: 11, max: 30 },
+        { k: "t3", label: "一年级 31–60组", min: 31, max: 60 },
+        { k: "t4", label: "二年级 61–100组", min: 61, max: 100 }
+      ];
+
       function renderGardenHome() {
         const today = getCurrentDay();
         const learnedCount = Object.keys(state.progress).length;
         const masteredCount = Object.values(state.progress).filter(p => p.stage >= 4).length;
+        const activeTier = GARDEN_TIERS.find(t => t.k === gardenTier) || GARDEN_TIERS[0];
 
         return `
           <div class="space-y-4 lit-pop">
-            <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-              <div>
-                <h2 class="text-lg font-bold text-zinc-900">🌳 字宝宝花园</h2>
-                <p class="text-xs text-zinc-500">点击任意汉字可听读音 · 已学 ${learnedCount} 字 · 牢固掌握(🍎以上) ${masteredCount} 字</p>
+            <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 space-y-3 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-bold text-zinc-900">🌳 字宝宝花园</h2>
+                  <p class="text-xs text-zinc-500">点击任意汉字可听读音 · 已学 ${learnedCount}/${CHAR_BANK.length} 字 · 牢固掌握(🍎以上) ${masteredCount} 字</p>
+                </div>
+                <div class="flex gap-1.5 text-xs">
+                  ${[
+                    { k: "all", label: `全部(${CHAR_BANK.length})` },
+                    { k: "learned", label: `已学(${learnedCount})` },
+                    { k: "due", label: `待复习(${getDueChars().length})` }
+                  ].map(f => `
+                    <button type="button" data-lit-gfilter="${f.k}" class="lit-gfilter-btn px-3 py-1.5 rounded-lg border cursor-pointer font-medium ${
+                      gardenFilter === f.k
+                        ? "bg-zinc-900 text-white border-zinc-900"
+                        : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                    }">${f.label}</button>
+                  `).join("")}
+                </div>
               </div>
-              <div class="flex gap-1.5 text-xs">
-                ${[
-                  { k: "all", label: "全部(100)" },
-                  { k: "learned", label: `已学(${learnedCount})` },
-                  { k: "due", label: `待复习(${getDueChars().length})` }
-                ].map(f => `
-                  <button type="button" data-lit-gfilter="${f.k}" class="lit-gfilter-btn px-3 py-1.5 rounded-lg border cursor-pointer font-medium ${
-                    gardenFilter === f.k
-                      ? "bg-zinc-900 text-white border-zinc-900"
-                      : "bg-zinc-50 text-zinc-700 border-zinc-200"
-                  }">${f.label}</button>
-                `).join("")}
-              </div>
+
+              ${gardenFilter === "all" ? `
+                <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-xs">
+                  ${GARDEN_TIERS.map(t => `
+                    <button type="button" data-lit-gtier="${t.k}" class="lit-gtier-btn px-3 py-1.5 rounded-lg border whitespace-nowrap cursor-pointer font-medium ${
+                      gardenTier === t.k
+                        ? "bg-emerald-700 text-white border-emerald-700"
+                        : "bg-zinc-50 text-zinc-600 border-zinc-200 hover:bg-zinc-100"
+                    }">${t.label}</button>
+                  `).join("")}
+                </div>
+              ` : ""}
             </div>
 
             <div class="space-y-3">
               ${BATCH_THEMES.map(theme => {
+                if (gardenFilter === "all" && (theme.id < activeTier.min || theme.id > activeTier.max)) return "";
                 let chars = CHAR_BANK.filter(c => c.batch === theme.id);
                 if (gardenFilter === "learned") chars = chars.filter(c => state.progress[c.id]);
                 if (gardenFilter === "due") chars = chars.filter(c => state.progress[c.id] && state.progress[c.id].nextReviewDay <= today);
@@ -1646,6 +1549,12 @@
           document.querySelectorAll(".lit-gfilter-btn").forEach(btn => {
             btn.onclick = () => {
               gardenFilter = btn.dataset.litGfilter;
+              render();
+            };
+          });
+          document.querySelectorAll(".lit-gtier-btn").forEach(btn => {
+            btn.onclick = () => {
+              gardenTier = btn.dataset.litGtier;
               render();
             };
           });
@@ -1870,7 +1779,8 @@
 
       // One-click Batch Recovery
       document.getElementById("lit-btn-recover-batches").onclick = () => {
-        const upToBatch = Number(document.getElementById("lit-recover-batches").value || 6);
+        const rawVal = Number(document.getElementById("lit-recover-batches").value || 6);
+        const upToBatch = Math.max(1, Math.min(BATCH_THEMES.length || 100, Math.floor(rawVal)));
         const today = getCurrentDay();
         let added = 0;
         CHAR_BANK.filter(c => c.batch <= upToBatch).forEach(c => {
