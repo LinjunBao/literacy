@@ -148,9 +148,119 @@ async function handleApi(request, env, url) {
   return jsonResponse({ ok: false, error: "Not found" }, 404);
 }
 
+const ALLOWED_AZURE_VOICES = new Set([
+  "zh-CN-XiaoyiNeural",
+  "zh-CN-XiaoxiaoNeural",
+  "zh-CN-YunxiNeural",
+]);
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+async function handleTts(request, env, ctx, url) {
+  const speechKey = String(env.AZURE_SPEECH_KEY || "").trim();
+  const region = String(env.AZURE_SPEECH_REGION || "eastus").trim();
+
+  if (url.pathname === "/api/tts/status") {
+    return jsonResponse({
+      ok: true,
+      enabled: Boolean(speechKey),
+      region: speechKey ? region : null,
+    });
+  }
+
+  if (!speechKey) {
+    return jsonResponse({ ok: false, fallback: true, error: "AZURE_SPEECH_KEY not configured" }, 503);
+  }
+
+  const text = String(url.searchParams.get("text") || "").trim();
+  if (!text || text.length > 80) {
+    return jsonResponse({ ok: false, error: "Invalid text length" }, 400);
+  }
+
+  const rawVoice = String(url.searchParams.get("voice") || "zh-CN-XiaoyiNeural").trim();
+  const voice = ALLOWED_AZURE_VOICES.has(rawVoice) ? rawVoice : "zh-CN-XiaoyiNeural";
+
+  const rateNum = Number(url.searchParams.get("rate") || 0.85);
+  const clampedRate = Math.max(0.6, Math.min(1.2, Number.isFinite(rateNum) ? rateNum : 0.85));
+  const ratePct = Math.round((clampedRate - 1) * 100);
+  const rateStr = `${ratePct >= 0 ? "+" : ""}${ratePct}%`;
+
+  const hash = await sha256Hex(`${voice}|${rateStr}|${text}`);
+  const cacheKey = `tts:v1:${voice}:${ratePct}:${hash}`;
+
+  // 1. Check permanent KV cache first
+  if (env.LITERACY_KV) {
+    const cached = await env.LITERACY_KV.get(cacheKey, "arrayBuffer");
+    if (cached) {
+      return new Response(cached, {
+        status: 200,
+        headers: {
+          "content-type": "audio/mpeg",
+          "cache-control": "public, max-age=31536000, immutable",
+          "x-tts-cache": "HIT",
+        },
+      });
+    }
+  }
+
+  // 2. Synthesize via Azure Neural TTS REST API
+  const ssml = `<speak version="1.0" xml:lang="zh-CN"><voice name="${voice}"><prosody rate="${rateStr}">${escapeXml(text)}</prosody></voice></speak>`;
+  const azureUrl = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
+
+  const azureRes = await fetch(azureUrl, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": speechKey,
+      "Content-Type": "application/ssml+xml",
+      "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+      "User-Agent": "literacy-joetestlife",
+    },
+    body: ssml,
+  });
+
+  if (!azureRes.ok) {
+    return jsonResponse({ ok: false, fallback: true, status: azureRes.status }, 502);
+  }
+
+  const audioBuf = await azureRes.arrayBuffer();
+
+  // 3. Cache permanently in KV without blocking response
+  if (env.LITERACY_KV && audioBuf.byteLength > 0) {
+    const putPromise = env.LITERACY_KV.put(cacheKey, audioBuf);
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(putPromise);
+    } else {
+      await putPromise;
+    }
+  }
+
+  return new Response(audioBuf, {
+    status: 200,
+    headers: {
+      "content-type": "audio/mpeg",
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-tts-cache": "MISS",
+    },
+  });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/tts" || url.pathname === "/api/tts/status") {
+      try {
+        return await handleTts(request, env, ctx, url);
+      } catch (err) {
+        return jsonResponse({ ok: false, fallback: true, error: "TTS error" }, 500);
+      }
+    }
     if (url.pathname.startsWith("/api/")) {
       try {
         return await handleApi(request, env, url);
