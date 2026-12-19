@@ -281,6 +281,21 @@
           </select>
         </div>
 
+        <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-medium text-zinc-900">🗣️ 发音音色（自动优选自然人声）</div>
+              <div class="text-xs text-zinc-500">优先选用设备上的 Natural / Enhanced / Siri 中文语音</div>
+            </div>
+            <button id="lit-btn-test-voice" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer shrink-0">
+              🔊 试听
+            </button>
+          </div>
+          <select id="lit-opt-voice-uri" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800">
+            <option value="">✨ 自动选择最自然音色</option>
+          </select>
+        </div>
+
         <!-- One-click Batch Recovery -->
         <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
           <div>
@@ -554,14 +569,68 @@
         } catch (e) {}
       }
 
+      function scoreZhVoice(v) {
+        const name = (v.name || "").toLowerCase();
+        const lang = (v.lang || "").toLowerCase();
+        let score = 0;
+        if (lang === "zh-cn" || lang === "zh_cn") score += 40;
+        else if (lang.startsWith("zh")) score += 20;
+        else return -1;
+
+        if (name.includes("natural") || name.includes("neural")) score += 100;
+        if (name.includes("xiaoyi") || name.includes("xiaoxiao")) score += 80;
+        if (name.includes("yunxi") || name.includes("yunyang")) score += 65;
+        if (name.includes("premium") || name.includes("enhanced")) score += 75;
+        if (name.includes("siri")) score += 60;
+        if (name.includes("google") && name.includes("普通话")) score += 55;
+        if (name.includes("online")) score += 45;
+        if (name.includes("tingting") || name.includes("ting-ting") || name.includes("lili")) score += 30;
+        if (name.includes("compact") || name.includes("espeak")) score -= 40;
+        return score;
+      }
+
+      function getZhVoices() {
+        if (!("speechSynthesis" in window)) return [];
+        const all = window.speechSynthesis.getVoices() || [];
+        return all
+          .filter(v => (v.lang || "").toLowerCase().startsWith("zh"))
+          .sort((a, b) => scoreZhVoice(b) - scoreZhVoice(a));
+      }
+
+      function pickBestZhVoice() {
+        const voices = getZhVoices();
+        if (voices.length === 0) return null;
+        const preferred = state.settings && state.settings.voiceURI;
+        if (preferred) {
+          const found = voices.find(v => v.voiceURI === preferred);
+          if (found) return found;
+        }
+        return voices[0];
+      }
+
+      if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+        window.speechSynthesis.onvoiceschanged = () => {
+          const sel = document.getElementById("lit-opt-voice-uri");
+          if (sel && !document.getElementById("lit-settings-modal").classList.contains("hidden")) {
+            populateVoiceOptions();
+          }
+        };
+      }
+
       function speakText(text) {
         if (!("speechSynthesis" in window)) return;
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
-          u.lang = "zh-CN";
+          const bestVoice = pickBestZhVoice();
+          if (bestVoice) {
+            u.voice = bestVoice;
+            u.lang = bestVoice.lang || "zh-CN";
+          } else {
+            u.lang = "zh-CN";
+          }
           u.rate = Number(state.settings.speechRate || 0.85);
-          u.pitch = 1.08;
+          u.pitch = 1.0;
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
@@ -889,12 +958,37 @@
         setTimeout(() => star.remove(), 780);
       }
 
+      let quizAdvanceTimer = null;
+      let quizCountdownTimer = null;
+
+      function clearQuizTimers() {
+        if (quizAdvanceTimer) {
+          clearTimeout(quizAdvanceTimer);
+          quizAdvanceTimer = null;
+        }
+        if (quizCountdownTimer) {
+          clearInterval(quizCountdownTimer);
+          quizCountdownTimer = null;
+        }
+      }
+
+      function formatFilledWordHTML(word, ch) {
+        const idx = word.indexOf(ch);
+        if (idx === -1) {
+          return `<span class="text-emerald-600">${ch}</span>`;
+        }
+        const before = word.slice(0, idx);
+        const after = word.slice(idx + ch.length);
+        return `${before}<span class="inline-block px-2 py-0.5 mx-0.5 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-300 lit-pop">${ch}</span>${after}`;
+      }
+
       function handleQuizChoice(chosenId, btnEl) {
         if (!session || session.locked) return;
         const target = session.currentTarget;
 
         if (chosenId === target.id) {
           session.locked = true;
+          clearQuizTimers();
           playChime("correct");
           btnEl.classList.add("border-emerald-500", "bg-emerald-50", "scale-105");
           spawnFloatingStar(btnEl);
@@ -915,10 +1009,51 @@
             });
           }
 
-          setTimeout(() => {
+          // Fill the answered character into the compound word and wait 5 seconds
+          const promptBox = document.getElementById("lit-quiz-prompt-box");
+          const advanceNow = () => {
+            clearQuizTimers();
+            if (!session) return;
             prepareNextQuestion();
             render();
-          }, 680);
+          };
+
+          if (promptBox) {
+            promptBox.className = "rounded-2xl bg-emerald-50/80 border-2 border-emerald-300 p-4 sm:p-5 text-center space-y-3 lit-pop";
+            promptBox.innerHTML = `
+              <div class="text-xs font-bold text-emerald-700">🎉 答对啦！看看完整的词语：</div>
+              <div class="flex items-center justify-center gap-4 py-1">
+                <span class="text-5xl sm:text-6xl leading-none">${target.emoji}</span>
+                <div class="lit-hanzi-font text-4xl sm:text-5xl font-bold text-zinc-900 tracking-wider">
+                  ${formatFilledWordHTML(target.word, target.char)}
+                </div>
+              </div>
+              <div class="text-xs sm:text-sm text-zinc-600">${target.pinyin} · ${target.hint}</div>
+              <div class="flex items-center justify-center gap-3 pt-1">
+                <span id="lit-countdown-text" class="text-xs font-semibold text-emerald-700 tabular-nums">5 秒后进入下一题...</span>
+                <button id="lit-btn-next-now" type="button" class="px-3 py-1 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-xs font-semibold text-emerald-800 cursor-pointer">
+                  下一题 →
+                </button>
+              </div>
+            `;
+            const nextNowBtn = document.getElementById("lit-btn-next-now");
+            if (nextNowBtn) nextNowBtn.onclick = advanceNow;
+          }
+
+          if (state.settings.autoSpeak) {
+            setTimeout(() => speakText(`答对啦，${target.word}`), 260);
+          }
+
+          let secLeft = 5;
+          quizCountdownTimer = setInterval(() => {
+            secLeft--;
+            const cdEl = document.getElementById("lit-countdown-text");
+            if (cdEl && secLeft > 0) {
+              cdEl.textContent = `${secLeft} 秒后进入下一题...`;
+            }
+          }, 1000);
+
+          quizAdvanceTimer = setTimeout(advanceNow, 5000);
         } else {
           playChime("wrong");
           btnEl.classList.add("lit-shake", "border-amber-400", "opacity-60");
@@ -1138,19 +1273,20 @@
               <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
             </div>
 
-            <div class="rounded-2xl bg-zinc-50 border border-zinc-200/80 p-4 sm:p-5 text-center space-y-3">
+            <div id="lit-quiz-prompt-box" class="rounded-2xl bg-zinc-50 border border-zinc-200/80 p-4 sm:p-5 text-center space-y-3">
               ${session.quizStyle === "word" ? `
                 <div class="text-xs text-zinc-500">听声音、看词组，找出空缺的字：</div>
                 <div class="flex items-center justify-center gap-4 py-1">
                   <span class="text-5xl sm:text-6xl leading-none">${t.emoji}</span>
-                  <span class="text-2xl sm:text-3xl font-bold text-zinc-900 tracking-widest">${maskedWord}</span>
+                  <span class="lit-hanzi-font text-3xl sm:text-4xl font-bold text-zinc-900 tracking-widest">${maskedWord}</span>
                 </div>
               ` : `
-                <div class="text-xs text-zinc-500">听一听，点出正确的汉字宝宝：</div>
-                <div class="flex items-center justify-center gap-2">
-                  <button id="lit-btn-big-audio" type="button" class="px-5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-base cursor-pointer transition flex items-center gap-2">
-                    <span class="text-xl">🔊</span>
-                    <span>「${t.word}」的哪个字？</span>
+                <div class="text-xs text-zinc-500">听一听，点出正确的汉字宝宝填入词语：</div>
+                <div class="flex items-center justify-center gap-3">
+                  <span class="lit-hanzi-font text-2xl sm:text-3xl font-bold text-zinc-900 tracking-widest">${maskedWord}</span>
+                  <button id="lit-btn-big-audio" type="button" class="px-4 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-sm sm:text-base cursor-pointer transition flex items-center gap-1.5">
+                    <span class="text-lg">🔊</span>
+                    <span>再听一遍</span>
                   </button>
                 </div>
               `}
@@ -1497,7 +1633,7 @@
                 session.reReadMap[t.id] = (session.reReadMap[t.id] || 0) + 1;
               }
             };
-            document.getElementById("lit-btn-exit").onclick = () => { session = null; render(); };
+            document.getElementById("lit-btn-exit").onclick = () => { clearQuizTimers(); session = null; render(); };
             const bigAudio = document.getElementById("lit-btn-big-audio");
             if (bigAudio) bigAudio.onclick = speakPrompt;
             const replayAudio = document.getElementById("lit-btn-replay-audio");
@@ -1569,6 +1705,7 @@
 
       document.querySelectorAll(".lit-tab-btn").forEach(btn => {
         btn.onclick = () => {
+          clearQuizTimers();
           session = null;
           currentTab = btn.dataset.litTab;
           render();
@@ -1755,19 +1892,38 @@
         render();
       };
 
+      function populateVoiceOptions() {
+        const sel = document.getElementById("lit-opt-voice-uri");
+        if (!sel) return;
+        const voices = getZhVoices();
+        const best = voices[0];
+        const current = (state.settings && state.settings.voiceURI) || "";
+        sel.innerHTML = `<option value="">✨ 自动选择最自然音色${best ? `（当前：${best.name}）` : ""}</option>` +
+          voices.map(v => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}">${v.name} (${v.lang})</option>`).join("");
+        sel.value = current;
+      }
+
       const settingsModal = document.getElementById("lit-settings-modal");
       document.getElementById("lit-btn-settings").onclick = () => {
         document.getElementById("lit-opt-quiz-pinyin").checked = Boolean(state.settings.showQuizPinyin);
         document.getElementById("lit-opt-auto-speak").checked = state.settings.autoSpeak !== false;
         document.getElementById("lit-opt-speech-rate").value = String(state.settings.speechRate || 0.85);
+        populateVoiceOptions();
         updateHeaderUI();
         settingsModal.classList.remove("hidden");
+      };
+
+      document.getElementById("lit-btn-test-voice").onclick = () => {
+        state.settings.speechRate = Number(document.getElementById("lit-opt-speech-rate").value);
+        state.settings.voiceURI = document.getElementById("lit-opt-voice-uri").value;
+        speakText("答对啦，月亮的月，弯弯的月亮像小船");
       };
 
       function closeSettings() {
         state.settings.showQuizPinyin = document.getElementById("lit-opt-quiz-pinyin").checked;
         state.settings.autoSpeak = document.getElementById("lit-opt-auto-speak").checked;
         state.settings.speechRate = Number(document.getElementById("lit-opt-speech-rate").value);
+        state.settings.voiceURI = document.getElementById("lit-opt-voice-uri").value;
         saveState();
         settingsModal.classList.add("hidden");
         render();
