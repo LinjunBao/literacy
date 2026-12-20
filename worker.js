@@ -151,7 +151,10 @@ async function handleApi(request, env, url) {
 const ALLOWED_AZURE_VOICES = new Set([
   "zh-CN-XiaoyiNeural",
   "zh-CN-XiaoxiaoNeural",
+  "zh-CN-XiaoshuangNeural",
+  "zh-CN-XiaomengNeural",
   "zh-CN-YunxiNeural",
+  "zh-CN-YunxiaNeural",
 ]);
 
 function escapeXml(str) {

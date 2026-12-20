@@ -271,6 +271,22 @@
 
         <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-between gap-3">
           <div>
+            <div class="font-medium text-zinc-900">📅 每天最多学习组数</div>
+            <div class="text-xs text-zinc-500">保护视力与专注度，默认每天最多 3 组（30字）</div>
+          </div>
+          <select id="lit-opt-daily-max-batches" class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800">
+            <option value="1">1 组 (10字)</option>
+            <option value="2">2 组 (20字)</option>
+            <option value="3" selected>3 组 (30字 · 推荐)</option>
+            <option value="4">4 组 (40字)</option>
+            <option value="5">5 组 (50字)</option>
+            <option value="6">6 组 (60字)</option>
+            <option value="0">不限制</option>
+          </select>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-between gap-3">
+          <div>
             <div class="font-medium text-zinc-900">朗读语速</div>
             <div class="text-xs text-zinc-500">5岁半推荐偏慢，字音更清晰</div>
           </div>
@@ -288,16 +304,19 @@
                 <span>🗣️ 微软 Azure 神经语音</span>
                 <span id="lit-azure-status-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200/70 text-zinc-600">检测中...</span>
               </div>
-              <div class="text-xs text-zinc-500">推荐使用「晓伊」儿童陪伴音色，已开启 KV 永久缓存</div>
+              <div class="text-xs text-zinc-500">推荐使用「晓伊」或「晓双」儿童音色，已开启 KV 永久缓存</div>
             </div>
             <button id="lit-btn-test-voice" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer shrink-0">
               🔊 试听
             </button>
           </div>
           <select id="lit-opt-azure-voice" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800">
-            <option value="zh-CN-XiaoyiNeural">👧 晓伊 (XiaoyiNeural · 推荐 5 岁半童声陪伴)</option>
+            <option value="zh-CN-XiaoyiNeural">👧 晓伊 (XiaoyiNeural · 活泼童声陪伴 · 推荐)</option>
+            <option value="zh-CN-XiaoshuangNeural">🧒 晓双 (XiaoshuangNeural · 稚嫩可爱童声)</option>
             <option value="zh-CN-XiaoxiaoNeural">👩 晓晓 (XiaoxiaoNeural · 温柔亲切女声)</option>
+            <option value="zh-CN-XiaomengNeural">🌸 晓梦 (XiaomengNeural · 甜美柔和女声)</option>
             <option value="zh-CN-YunxiNeural">👦 云希 (YunxiNeural · 阳光故事男声)</option>
+            <option value="zh-CN-YunxiaNeural">🧒 云夏 (YunxiaNeural · 活泼小男孩音色)</option>
             <option value="browser">💻 仅使用本机浏览器语音</option>
           </select>
           <select id="lit-opt-voice-uri" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-600">
@@ -450,10 +469,28 @@
           settings: {
             showQuizPinyin: false,
             autoSpeak: true,
-            speechRate: 0.85
+            speechRate: 0.85,
+            dailyMaxBatches: 3,
+            azureVoice: "zh-CN-XiaoyiNeural"
           },
           progress: {}
         };
+      }
+
+      function getDailyMaxBatches() {
+        const v = state.settings && state.settings.dailyMaxBatches;
+        if (v === 0 || v === "0") return 0; // 0 = unlimited
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 3;
+      }
+
+      function getTodayBatchesCompleted() {
+        return state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
+      }
+
+      function hasReachedDailyLimit() {
+        const max = getDailyMaxBatches();
+        return max > 0 && getTodayBatchesCompleted() >= max;
       }
 
       function loadAuth() {
@@ -870,6 +907,7 @@
       }
 
       function startDailyBatch() {
+        if (hasReachedDailyLimit()) return;
         const next = getNextUnlearnedBatch();
         if (!next) return;
         const firstHalf = next.chars.slice(0, 5);
@@ -1205,7 +1243,9 @@
         const learnedCount = Object.keys(state.progress).length;
         const next = getNextUnlearnedBatch();
         const dueCount = getDueChars().length;
-        const todayBatches = state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
+        const todayBatches = getTodayBatchesCompleted();
+        const maxBatches = getDailyMaxBatches();
+        const reachedLimit = hasReachedDailyLimit();
 
         if (!next) {
           return `
@@ -1221,6 +1261,15 @@
         }
 
         const isChallengeMore = todayBatches >= 1;
+        const quotaBadge = maxBatches > 0
+          ? (reachedLimit
+              ? `🌙 今日上限已达成（${todayBatches} / ${maxBatches} 组 · ${todayBatches * 10} 字）`
+              : isChallengeMore
+                ? `✅ 今日已学 ${todayBatches} / ${maxBatches} 组（还可挑战 ${maxBatches - todayBatches} 组）`
+                : `📅 今日识字任务 · 每天最多 ${maxBatches} 组`)
+          : (isChallengeMore
+              ? `✅ 今日目标已达成（已学 ${todayBatches} 组 / ${todayBatches * 10} 字）`
+              : "📅 今日识字任务 · 10个新字");
 
         return `
           <div class="space-y-4 lit-pop">
@@ -1228,17 +1277,23 @@
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                    isChallengeMore
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-                      : "bg-zinc-100 text-zinc-700"
+                    reachedLimit
+                      ? "bg-amber-50 text-amber-800 border border-amber-200/80"
+                      : isChallengeMore
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                        : "bg-zinc-100 text-zinc-700"
                   }">
-                    ${isChallengeMore ? `✅ 今日目标已达成（已学 ${todayBatches} 组 / ${todayBatches * 10} 字）` : "📅 今日识字任务 · 10个新字"}
+                    ${quotaBadge}
                   </div>
                   <h2 class="text-xl font-bold text-zinc-900 mt-2 flex items-center gap-2">
                     <span>${next.theme.icon}</span>
-                    <span>第 ${next.theme.id} 组：${next.theme.title}</span>
+                    <span>${reachedLimit ? `明天预告 · 第 ${next.theme.id} 组：${next.theme.title}` : `第 ${next.theme.id} 组：${next.theme.title}`}</span>
                   </h2>
-                  <p class="text-xs sm:text-sm text-zinc-500 mt-1">${next.theme.desc} · 分2小轮（每轮5字认读+游戏），轻松不累</p>
+                  <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+                    ${reachedLimit
+                      ? "今天学得太认真啦！让小眼睛和大脑休息一下，明天再来挑战新字，也可以先去复习旧字哦 🌙"
+                      : `${next.theme.desc} · 分2小轮（每轮5字认读+游戏），轻松不累`}
+                  </p>
                 </div>
                 <div class="text-right">
                   <div class="text-xs text-zinc-400">总识字进度</div>
@@ -1246,7 +1301,7 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-5 gap-2.5 pt-1">
+              <div class="grid grid-cols-5 gap-2.5 pt-1 ${reachedLimit ? "opacity-65" : ""}">
                 ${next.chars.map(c => `
                   <div class="rounded-xl bg-zinc-50 border border-zinc-200/70 flex flex-col items-center justify-center py-2.5 px-1.5 gap-1.5">
                     <span class="lit-hanzi-font text-2xl sm:text-3xl font-bold text-zinc-900 leading-none">${c.char}</span>
@@ -1256,9 +1311,15 @@
               </div>
 
               <div class="flex flex-col sm:flex-row gap-3 pt-2">
-                <button id="lit-btn-start-daily" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer transition flex items-center justify-center gap-2">
-                  <span>${isChallengeMore ? "🚀 再挑战一组 (+10字)" : "▶️ 开始今日10字闯关"}</span>
-                </button>
+                ${reachedLimit ? `
+                  <div class="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-sm text-center">
+                    🎉 今日 ${maxBatches} 组新字已全部完成（可在「⚙️ 家长设置」调整上限）
+                  </div>
+                ` : `
+                  <button id="lit-btn-start-daily" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer transition flex items-center justify-center gap-2">
+                    <span>${isChallengeMore ? `🚀 再挑战一组 (+10字)` : "▶️ 开始今日10字闯关"}</span>
+                  </button>
+                `}
                 ${dueCount > 0 ? `
                   <button id="lit-btn-quick-review" type="button" class="sm:w-auto py-3.5 px-5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold text-sm cursor-pointer transition flex items-center justify-center gap-2">
                     <span>🔁 先复习旧字 (${dueCount})</span>
@@ -1423,8 +1484,10 @@
         const next = getNextUnlearnedBatch();
         const dueCount = getDueChars().length;
         const isDaily = session.mode === "daily";
-        const todayBatches = state.todayBatchesDay === getCurrentDay() ? (state.todayBatchesCompleted || 0) : 0;
-        const reReadIds = Object.keys(session.reReadMap || {}).filter(id => session.reReadMap[id] > 0);
+        const todayBatches = getTodayBatchesCompleted();
+        const maxBatches = getDailyMaxBatches();
+        const reachedLimit = hasReachedDailyLimit();
+        const remainingBatches = maxBatches > 0 ? Math.max(0, maxBatches - todayBatches) : null;
 
         return `
           <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm lit-pop">
@@ -1433,7 +1496,9 @@
               <h2 class="text-2xl font-bold text-zinc-900">${isDaily ? "哇！本组10个字全部通关啦！" : "太棒了！记忆复习完成！"}</h2>
               <p class="text-sm text-zinc-500">
                 ${isDaily
-                  ? `今天已经完成 ${todayBatches} 组（共 ${todayBatches * 10} 个新字），明天记得来浇水复习哦 🌱`
+                  ? (reachedLimit
+                      ? `今天已经完成全部 ${todayBatches} 组（共 ${todayBatches * 10} 个新字），小眼睛休息一下，明天继续加油 🌙`
+                      : `今天已经完成 ${todayBatches}${maxBatches > 0 ? ` / ${maxBatches}` : ""} 组（共 ${todayBatches * 10} 个新字），明天记得来浇水复习哦 🌱`)
                   : "这些汉字宝宝在你的大脑里扎根更深啦！"}
               </p>
               ${isDaily && (session.focusInstantCount || 0) > 0 ? `
@@ -1458,9 +1523,9 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              ${next ? `
+              ${next && !reachedLimit ? `
                 <button id="lit-btn-challenge-more" type="button" class="py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer">
-                  🚀 Challenge More! 再学下一组 (+10字)
+                  🚀 再挑战一组 (+10字)${remainingBatches !== null ? ` · 今日余${remainingBatches}组` : ""}
                 </button>
               ` : ""}
               ${dueCount > 0 ? `
@@ -2059,6 +2124,7 @@
       document.getElementById("lit-btn-settings").onclick = () => {
         document.getElementById("lit-opt-quiz-pinyin").checked = Boolean(state.settings.showQuizPinyin);
         document.getElementById("lit-opt-auto-speak").checked = state.settings.autoSpeak !== false;
+        document.getElementById("lit-opt-daily-max-batches").value = String(getDailyMaxBatches());
         document.getElementById("lit-opt-speech-rate").value = String(state.settings.speechRate || 0.85);
         document.getElementById("lit-opt-azure-voice").value = state.settings.azureVoice || "zh-CN-XiaoyiNeural";
         populateVoiceOptions();
@@ -2077,6 +2143,7 @@
       function closeSettings() {
         state.settings.showQuizPinyin = document.getElementById("lit-opt-quiz-pinyin").checked;
         state.settings.autoSpeak = document.getElementById("lit-opt-auto-speak").checked;
+        state.settings.dailyMaxBatches = Number(document.getElementById("lit-opt-daily-max-batches").value);
         state.settings.speechRate = Number(document.getElementById("lit-opt-speech-rate").value);
         state.settings.azureVoice = document.getElementById("lit-opt-azure-voice").value;
         state.settings.voiceURI = document.getElementById("lit-opt-voice-uri").value;
