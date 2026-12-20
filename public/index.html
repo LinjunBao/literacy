@@ -304,16 +304,16 @@
                 <span>🗣️ 微软 Azure 神经语音</span>
                 <span id="lit-azure-status-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200/70 text-zinc-600">检测中...</span>
               </div>
-              <div class="text-xs text-zinc-500">推荐使用「晓伊」或「晓双」儿童音色，已开启 KV 永久缓存</div>
+              <div class="text-xs text-zinc-500">默认使用「晓晓」温柔亲切女声，已开启 KV 永久缓存</div>
             </div>
             <button id="lit-btn-test-voice" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer shrink-0">
               🔊 试听
             </button>
           </div>
           <select id="lit-opt-azure-voice" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800">
-            <option value="zh-CN-XiaoyiNeural">👧 晓伊 (XiaoyiNeural · 活泼童声陪伴 · 推荐)</option>
+            <option value="zh-CN-XiaoxiaoNeural" selected>👩 晓晓 (XiaoxiaoNeural · 温柔亲切女声 · 默认)</option>
+            <option value="zh-CN-XiaoyiNeural">👧 晓伊 (XiaoyiNeural · 活泼童声陪伴)</option>
             <option value="zh-CN-XiaoshuangNeural">🧒 晓双 (XiaoshuangNeural · 稚嫩可爱童声)</option>
-            <option value="zh-CN-XiaoxiaoNeural">👩 晓晓 (XiaoxiaoNeural · 温柔亲切女声)</option>
             <option value="zh-CN-XiaomengNeural">🌸 晓梦 (XiaomengNeural · 甜美柔和女声)</option>
             <option value="zh-CN-YunxiNeural">👦 云希 (YunxiNeural · 阳光故事男声)</option>
             <option value="zh-CN-YunxiaNeural">🧒 云夏 (YunxiaNeural · 活泼小男孩音色)</option>
@@ -471,7 +471,7 @@
             autoSpeak: true,
             speechRate: 0.85,
             dailyMaxBatches: 3,
-            azureVoice: "zh-CN-XiaoyiNeural"
+            azureVoice: "zh-CN-XiaoxiaoNeural"
           },
           progress: {}
         };
@@ -734,7 +734,7 @@
         const seq = ++ttsRequestSeq;
         stopAllSpeech();
 
-        const selectedAzure = (state.settings && state.settings.azureVoice) || "zh-CN-XiaoyiNeural";
+        const selectedAzure = (state.settings && state.settings.azureVoice) || "zh-CN-XiaoxiaoNeural";
         if (selectedAzure === "browser" || azureTtsEnabled === false) {
           speakBrowser(text);
           return;
@@ -2126,7 +2126,7 @@
         document.getElementById("lit-opt-auto-speak").checked = state.settings.autoSpeak !== false;
         document.getElementById("lit-opt-daily-max-batches").value = String(getDailyMaxBatches());
         document.getElementById("lit-opt-speech-rate").value = String(state.settings.speechRate || 0.85);
-        document.getElementById("lit-opt-azure-voice").value = state.settings.azureVoice || "zh-CN-XiaoyiNeural";
+        document.getElementById("lit-opt-azure-voice").value = state.settings.azureVoice || "zh-CN-XiaoxiaoNeural";
         populateVoiceOptions();
         updateAzureStatusBadge();
         updateHeaderUI();

@@ -187,8 +187,8 @@ async function handleTts(request, env, ctx, url) {
     return jsonResponse({ ok: false, error: "Invalid text length" }, 400);
   }
 
-  const rawVoice = String(url.searchParams.get("voice") || "zh-CN-XiaoyiNeural").trim();
-  const voice = ALLOWED_AZURE_VOICES.has(rawVoice) ? rawVoice : "zh-CN-XiaoyiNeural";
+  const rawVoice = String(url.searchParams.get("voice") || "zh-CN-XiaoxiaoNeural").trim();
+  const voice = ALLOWED_AZURE_VOICES.has(rawVoice) ? rawVoice : "zh-CN-XiaoxiaoNeural";
 
   const rateNum = Number(url.searchParams.get("rate") || 0.85);
   const clampedRate = Math.max(0.6, Math.min(1.2, Number.isFinite(rateNum) ? rateNum : 0.85));
