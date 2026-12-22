@@ -673,8 +673,28 @@
 
       let azureTtsEnabled = null; // null = unknown, true = active, false = not configured
       let ttsAudio = null;
+      let currentTtsSource = null;
       let ttsRequestSeq = 0;
-      const ttsBlobCache = new Map();
+      const ttsBufferCache = new Map(); // cacheKey -> AudioBuffer
+      const ttsBlobCache = new Map();   // cacheKey -> blobUrl (fallback)
+      const ttsInflight = new Map();    // cacheKey -> Promise<ArrayBuffer|null>
+
+      function ensureAudioCtx() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      // Unlock Web Audio Context on the very first user gesture (crucial for iOS/iPadOS Safari)
+      ["pointerdown", "touchstart", "click"].forEach(evt => {
+        document.addEventListener(evt, () => {
+          ensureAudioCtx();
+        }, { passive: true });
+      });
 
       async function checkAzureTtsStatus() {
         try {
@@ -700,6 +720,11 @@
       }
 
       function stopAllSpeech() {
+        if (currentTtsSource) {
+          try { currentTtsSource.stop(0); } catch (e) {}
+          try { currentTtsSource.disconnect(); } catch (e) {}
+          currentTtsSource = null;
+        }
         if (ttsAudio) {
           try {
             ttsAudio.pause();
@@ -729,6 +754,57 @@
         } catch (e) {}
       }
 
+      async function fetchTtsAudioBuffer(text, voice, rate) {
+        const cacheKey = `${voice}|${rate}|${text}`;
+        if (ttsBufferCache.has(cacheKey)) return ttsBufferCache.get(cacheKey);
+
+        let inflight = ttsInflight.get(cacheKey);
+        if (!inflight) {
+          inflight = (async () => {
+            const url = `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate)}`;
+            const res = await fetch(url);
+            if (!res.ok) {
+              if (res.status === 503) {
+                azureTtsEnabled = false;
+                updateAzureStatusBadge();
+              }
+              return null;
+            }
+            azureTtsEnabled = true;
+            updateAzureStatusBadge();
+            return await res.arrayBuffer();
+          })();
+          ttsInflight.set(cacheKey, inflight);
+        }
+
+        const rawBuf = await inflight;
+        ttsInflight.delete(cacheKey);
+        if (!rawBuf || rawBuf.byteLength === 0) return null;
+
+        const ctx = ensureAudioCtx();
+        if (ctx) {
+          try {
+            const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+            ttsBufferCache.set(cacheKey, decoded);
+            return decoded;
+          } catch (e) {}
+        }
+
+        // Fallback: store as blob URL if AudioContext decode isn't available
+        if (!ttsBlobCache.has(cacheKey)) {
+          ttsBlobCache.set(cacheKey, URL.createObjectURL(new Blob([rawBuf], { type: "audio/mpeg" })));
+        }
+        return null;
+      }
+
+      function prefetchSpeech(text) {
+        if (!text || azureTtsEnabled === false) return;
+        const selectedAzure = (state.settings && state.settings.azureVoice) || "zh-CN-XiaoxiaoNeural";
+        if (selectedAzure === "browser") return;
+        const rate = Number(state.settings.speechRate || 0.85);
+        fetchTtsAudioBuffer(text, selectedAzure, rate).catch(() => {});
+      }
+
       async function speakText(text) {
         if (!text) return;
         const seq = ++ttsRequestSeq;
@@ -743,29 +819,36 @@
         const rate = Number(state.settings.speechRate || 0.85);
         const cacheKey = `${selectedAzure}|${rate}|${text}`;
         try {
-          let blobUrl = ttsBlobCache.get(cacheKey);
-          if (!blobUrl) {
-            const url = `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(selectedAzure)}&rate=${encodeURIComponent(rate)}`;
-            const res = await fetch(url);
-            if (!res.ok) {
-              if (res.status === 503) {
-                azureTtsEnabled = false;
-                updateAzureStatusBadge();
-              }
-              if (seq === ttsRequestSeq) speakBrowser(text);
-              return;
+          const audioBuf = await fetchTtsAudioBuffer(text, selectedAzure, rate);
+          if (seq !== ttsRequestSeq) return;
+
+          const ctx = ensureAudioCtx();
+          if (audioBuf && ctx) {
+            if (ctx.state === "suspended") {
+              await ctx.resume();
             }
-            const blob = await res.blob();
-            blobUrl = URL.createObjectURL(blob);
-            ttsBlobCache.set(cacheKey, blobUrl);
-            azureTtsEnabled = true;
-            updateAzureStatusBadge();
+            if (seq !== ttsRequestSeq) return;
+            const source = ctx.createBufferSource();
+            source.buffer = audioBuf;
+            source.connect(ctx.destination);
+            source.onended = () => {
+              if (currentTtsSource === source) currentTtsSource = null;
+            };
+            currentTtsSource = source;
+            source.start(0);
+            return;
           }
 
-          if (seq !== ttsRequestSeq) return;
-          if (!ttsAudio) ttsAudio = new Audio();
-          ttsAudio.src = blobUrl;
-          await ttsAudio.play();
+          // Secondary fallback: HTMLAudioElement
+          const blobUrl = ttsBlobCache.get(cacheKey);
+          if (blobUrl) {
+            if (!ttsAudio) ttsAudio = new Audio();
+            ttsAudio.src = blobUrl;
+            await ttsAudio.play();
+            return;
+          }
+
+          if (seq === ttsRequestSeq) speakBrowser(text);
         } catch (e) {
           if (seq === ttsRequestSeq) speakBrowser(text);
         }
@@ -1081,6 +1164,11 @@
           setTimeout(() => {
             speakText(`请找出，${t.word}的，${t.char}`);
           }, 180);
+          prefetchSpeech(`答对啦，${t.word}`);
+          if (session.quizQueue[1]) {
+            const nxt = session.quizQueue[1];
+            prefetchSpeech(`请找出，${nxt.word}的，${nxt.char}`);
+          }
         }
       }
 
