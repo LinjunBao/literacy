@@ -980,10 +980,23 @@
         return a;
       }
 
+      function getQuizSpokenText(t, prefix = "请找出") {
+        if (t && t.prompt) {
+          return `${prefix}，${t.prompt}`;
+        }
+        return `${prefix}，${t.word}的，${t.char}`;
+      }
+
       function buildOptions(target, pool) {
-        const others = shuffle(pool.filter(c => c.id !== target.id)).slice(0, 3);
+        // Avoid exact same-pinyin homophone distractors unless target has an explicit disambiguating prompt
+        const isSafeDistractor = (c) =>
+          c.id !== target.id && (Boolean(target.prompt) || c.pinyin !== target.pinyin);
+
+        const others = shuffle(pool.filter(isSafeDistractor)).slice(0, 3);
         if (others.length < 3) {
-          const extra = shuffle(CHAR_BANK.filter(c => c.id !== target.id && !others.some(o => o.id === c.id))).slice(0, 3 - others.length);
+          const extra = shuffle(
+            CHAR_BANK.filter(c => isSafeDistractor(c) && !others.some(o => o.id === c.id))
+          ).slice(0, 3 - others.length);
           others.push(...extra);
         }
         return shuffle([target, ...others]);
@@ -1162,12 +1175,12 @@
         if (state.settings.autoSpeak) {
           const t = session.currentTarget;
           setTimeout(() => {
-            speakText(`请找出，${t.word}的，${t.char}`);
+            speakText(getQuizSpokenText(t));
           }, 180);
           prefetchSpeech(`答对啦，${t.word}`);
           if (session.quizQueue[1]) {
             const nxt = session.quizQueue[1];
-            prefetchSpeech(`请找出，${nxt.word}的，${nxt.char}`);
+            prefetchSpeech(getQuizSpokenText(nxt));
           }
         }
       }
@@ -1295,7 +1308,7 @@
           const hintBox = document.getElementById("lit-quiz-hint-box");
           if (hintBox) hintBox.classList.remove("hidden");
           if (state.settings.autoSpeak) {
-            speakText(`再找找看，${target.word}的，${target.char}`);
+            speakText(getQuizSpokenText(target, "再找找看"));
           }
         }
       }
@@ -1531,6 +1544,7 @@
               ` : `
                 <div class="text-xs text-zinc-500">听一听，点出正确的汉字宝宝填入词语：</div>
                 <div class="flex items-center justify-center gap-3">
+                  ${t.prompt ? `<span class="text-4xl sm:text-5xl leading-none">${t.emoji}</span>` : ""}
                   <span class="lit-hanzi-font text-2xl sm:text-3xl font-bold text-zinc-900 tracking-widest">${maskedWord}</span>
                   <button id="lit-btn-big-audio" type="button" class="px-4 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-sm sm:text-base cursor-pointer transition flex items-center gap-1.5">
                     <span class="text-lg">🔊</span>
@@ -1879,7 +1893,7 @@
             main.innerHTML = renderQuizPhase();
             const t = session.currentTarget;
             const speakPrompt = () => {
-              speakText(`请找出，${t.word}的，${t.char}`);
+              speakText(getQuizSpokenText(t));
               session.quizReplayCount = (session.quizReplayCount || 0) + 1;
               if (session.quizReplayCount >= 2) {
                 session.reReadMap[t.id] = (session.reReadMap[t.id] || 0) + 1;
