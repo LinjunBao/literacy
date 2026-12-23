@@ -908,7 +908,8 @@
         const unlearned = CHAR_BANK.filter(c => !state.progress[c.id]);
         if (unlearned.length === 0) return null;
         const firstBatchId = unlearned[0].batch;
-        const chars = unlearned.slice(0, 10);
+        // Strictly take remaining unlearned chars of this batch only, so the next batch always starts cleanly from #1
+        const chars = unlearned.filter(c => c.batch === firstBatchId);
         const theme = BATCH_THEMES.find(b => b.id === firstBatchId) || { id: firstBatchId, title: "自由挑战", icon: "✨", desc: "继续认识新汉字" };
         return { theme, chars };
       }
@@ -1418,7 +1419,7 @@
                   </div>
                 ` : `
                   <button id="lit-btn-start-daily" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-base cursor-pointer transition flex items-center justify-center gap-2">
-                    <span>${isChallengeMore ? `🚀 再挑战一组 (+10字)` : "▶️ 开始今日10字闯关"}</span>
+                    <span>${isChallengeMore ? `🚀 再挑战一组 (+${next.chars.length}字)` : `▶️ 开始今日${next.chars.length}字闯关`}</span>
                   </button>
                 `}
                 ${dueCount > 0 ? `
@@ -1453,7 +1454,11 @@
 
       function renderLearnPhase() {
         const c = session.activeChars[session.learnIndex];
-        const halfLabel = session.halfIndex === 0 ? "上半场 (1-5字)" : "下半场 (6-10字)";
+        const totalInBatch = session.allChars.length;
+        const hasTwoHalves = totalInBatch > 5;
+        const halfLabel = !hasTwoHalves
+          ? `本组 (1-${totalInBatch}字)`
+          : (session.halfIndex === 0 ? "上半场 (1-5字)" : `下半场 (6-${totalInBatch}字)`);
         const isLast = session.learnIndex === session.activeChars.length - 1;
         const reReadTimes = session.reReadMap[c.id] || 0;
 
@@ -1464,7 +1469,7 @@
               <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700">
                 ${session.icon} ${halfLabel} · 认一认 (${session.learnIndex + 1}/${session.activeChars.length})
               </span>
-              <span class="text-xs text-zinc-400">第${session.halfIndex + 1}/2轮</span>
+              <span class="text-xs text-zinc-400">${hasTwoHalves ? `第${session.halfIndex + 1}/2轮` : "共1轮"}</span>
             </div>
 
             <div class="flex gap-1.5">
@@ -1595,7 +1600,7 @@
           <div class="bg-white border border-zinc-200/80 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm lit-pop">
             <div class="text-6xl">🎉</div>
             <div class="space-y-1">
-              <h2 class="text-2xl font-bold text-zinc-900">${isDaily ? "哇！本组10个字全部通关啦！" : "太棒了！记忆复习完成！"}</h2>
+              <h2 class="text-2xl font-bold text-zinc-900">${isDaily ? `哇！本组 ${session.allChars.length} 个字全部通关啦！` : "太棒了！记忆复习完成！"}</h2>
               <p class="text-sm text-zinc-500">
                 ${isDaily
                   ? (reachedLimit
