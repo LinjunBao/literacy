@@ -919,11 +919,28 @@
         const existing = state.progress[charId];
         const addedReReads = opts.reReadCount || 0;
         const isInstantReview = Boolean(opts.isInstantReview);
+        const isBoosterPractice = Boolean(opts.isBoosterPractice);
         const isAnchor = Boolean(opts.isAnchor);
 
         if (isAnchor && existing) {
           // Confidence anchor word: award star, don't distort its scheduled review date
           state.stars = (state.stars || 0) + 1;
+          saveState();
+          return;
+        }
+
+        if (isBoosterPractice && existing) {
+          // Extra booster practice: reward effort with stars, do NOT increase stage or push out SRS schedule
+          if (hadMistakeOrHint) {
+            existing.wrong = (existing.wrong || 0) + 1;
+            existing.streakClean = 0;
+          } else {
+            existing.correct = (existing.correct || 0) + 1;
+          }
+          if (addedReReads > 0) {
+            existing.reReadCount = (existing.reReadCount || 0) + addedReReads;
+          }
+          state.stars = (state.stars || 0) + (hadMistakeOrHint ? 1 : 2);
           saveState();
           return;
         }
@@ -1244,6 +1261,7 @@
             recordLearningSuccess(target.id, hadIssue, {
               reReadCount: session.reReadMap[target.id] || 0,
               isInstantReview: session.inInstantReview,
+              isBoosterPractice: session.mode === "tricky",
               isAnchor: Boolean(session.anchorIds && session.anchorIds[target.id])
             });
           }
@@ -1720,7 +1738,7 @@
               <div class="bg-white border border-zinc-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div>
                   <h3 class="text-sm font-bold text-zinc-900">🎯 易错与多读字加油站 (${tricky.length}字)</h3>
-                  <p class="text-xs text-zinc-500 mt-0.5">点错过、用过提示或多次重听的重点字，连续 2 次独立答对后自动毕业</p>
+                  <p class="text-xs text-zinc-500 mt-0.5">点错过、用过提示或多次重听的重点字，随时额外加练（不增加熟练度，不打乱原复习节奏）</p>
                 </div>
                 <button id="lit-btn-start-tricky" type="button" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold cursor-pointer">
                   去强化练习 →
